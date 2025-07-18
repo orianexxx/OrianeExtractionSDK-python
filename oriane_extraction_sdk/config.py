@@ -36,6 +36,11 @@ class SDKConfig:
     solid_std_thresh: float = 3.0
     tolerance: int = 30
     
+    # GPU/CPU selection settings
+    force_cpu_scene_detection: bool = False
+    gpu_size_threshold_mb: float = 50.0  # Use GPU only for files larger than this
+    enable_smart_gpu_selection: bool = True
+    
     # Crop detection settings
     crop_probes: int = 5
     crop_clip_secs: int = 5
@@ -101,38 +106,43 @@ class SDKConfig:
                 return default
         
         # Directories
-        self.tmp_dir = Path(get_env("VP_TMP_DIR", str(self.tmp_dir)))
-        self.frames_dir = Path(get_env("VP_FRAMES_DIR", str(self.frames_dir)))
+        self.tmp_dir = Path(get_env("ORIANE_TMP_DIR", str(self.tmp_dir)))
+        self.frames_dir = Path(get_env("ORIANE_FRAMES_DIR", str(self.frames_dir)))
         
         # Video processing settings
-        self.crop_enabled = get_env("VP_ENABLE_CROP", "1", lambda x: bool(int(x)))
-        self.dedup_enabled = get_env("VP_ENABLE_DEDUP", "1", lambda x: bool(int(x)))
-        self.min_frames = get_env("VP_MIN_FRAMES", self.min_frames, int)
-        self.max_workers = get_env("VP_MAX_WORKERS", self.max_workers, int)
-        self.batch_size = get_env("VP_BATCH_SIZE", self.batch_size, int)
-        self.sleep_between_batches = get_env("VP_SLEEP_BETWEEN_BATCHES", self.sleep_between_batches, float)
+        self.crop_enabled = get_env("ORIANE_ENABLE_CROP", "1", lambda x: bool(int(x)))
+        self.dedup_enabled = get_env("ORIANE_ENABLE_DEDUP", "1", lambda x: bool(int(x)))
+        self.min_frames = get_env("ORIANE_MIN_FRAMES", self.min_frames, int)
+        self.max_workers = get_env("ORIANE_MAX_WORKERS", self.max_workers, int)
+        self.batch_size = get_env("ORIANE_BATCH_SIZE", self.batch_size, int)
+        self.sleep_between_batches = get_env("ORIANE_SLEEP_BETWEEN_BATCHES", self.sleep_between_batches, float)
         
         # Scene extraction settings
-        self.scene_thresh = get_env("VP_SCENE_THRESH", self.scene_thresh, float)
-        self.solid_min_dim = get_env("VP_SOLID_MIN_DIM", self.solid_min_dim, int)
-        self.solid_std_thresh = get_env("VP_SOLID_STD_THRESH", self.solid_std_thresh, float)
-        self.tolerance = get_env("VP_TOLERANCE", self.tolerance, int)
+        self.scene_thresh = get_env("ORIANE_SCENE_THRESH", self.scene_thresh, float)
+        self.solid_min_dim = get_env("ORIANE_SOLID_MIN_DIM", self.solid_min_dim, int)
+        self.solid_std_thresh = get_env("ORIANE_SOLID_STD_THRESH", self.solid_std_thresh, float)
+        self.tolerance = get_env("ORIANE_TOLERANCE", self.tolerance, int)
+        
+        # GPU/CPU selection settings
+        self.force_cpu_scene_detection = get_env("ORIANE_FORCE_CPU_SCENE_DETECTION", "0", lambda x: bool(int(x)))
+        self.gpu_size_threshold_mb = get_env("ORIANE_GPU_SIZE_THRESHOLD_MB", self.gpu_size_threshold_mb, float)
+        self.enable_smart_gpu_selection = get_env("ORIANE_ENABLE_SMART_GPU_SELECTION", "1", lambda x: bool(int(x)))
         
         # Crop detection settings
-        self.crop_probes = get_env("VP_CROP_PROBES", self.crop_probes, int)
-        self.crop_clip_secs = get_env("VP_CROP_CLIP_SECS", self.crop_clip_secs, int)
-        self.crop_safe_margin = get_env("VP_CROP_SAFE_MARGIN", self.crop_safe_margin, int)
-        self.crop_hwaccel = get_env("VP_CROP_HWACCEL", self.crop_hwaccel)
-        self.crop_detect_args = get_env("VP_CROP_DETECT_ARGS", self.crop_detect_args)
-        self.crop_encoder = get_env("VP_CROP_ENCODER", self.crop_encoder)
-        self.crop_preset = get_env("VP_CROP_PRESET", self.crop_preset)
-        self.crop_tune = get_env("VP_CROP_TUNE", self.crop_tune)
-        self.crop_cq = get_env("VP_CROP_CQ", self.crop_cq, int)
+        self.crop_probes = get_env("ORIANE_CROP_PROBES", self.crop_probes, int)
+        self.crop_clip_secs = get_env("ORIANE_CROP_CLIP_SECS", self.crop_clip_secs, int)
+        self.crop_safe_margin = get_env("ORIANE_CROP_SAFE_MARGIN", self.crop_safe_margin, int)
+        self.crop_hwaccel = get_env("ORIANE_CROP_HWACCEL", self.crop_hwaccel)
+        self.crop_detect_args = get_env("ORIANE_CROP_DETECT_ARGS", self.crop_detect_args)
+        self.crop_encoder = get_env("ORIANE_CROP_ENCODER", self.crop_encoder)
+        self.crop_preset = get_env("ORIANE_CROP_PRESET", self.crop_preset)
+        self.crop_tune = get_env("ORIANE_CROP_TUNE", self.crop_tune)
+        self.crop_cq = get_env("ORIANE_CROP_CQ", self.crop_cq, int)
         
         # Processing output settings
-        self.output_embeddings = get_env("VP_OUTPUT_EMBEDDINGS", "1", lambda x: bool(int(x)))
-        self.output_metadata = get_env("VP_OUTPUT_METADATA", "1", lambda x: bool(int(x)))
-        self.cleanup_temp_files = get_env("VP_CLEANUP_TEMP_FILES", "1", lambda x: bool(int(x)))
+        self.output_embeddings = get_env("ORIANE_OUTPUT_EMBEDDINGS", "1", lambda x: bool(int(x)))
+        self.output_metadata = get_env("ORIANE_OUTPUT_METADATA", "1", lambda x: bool(int(x)))
+        self.cleanup_temp_files = get_env("ORIANE_CLEANUP_TEMP_FILES", "1", lambda x: bool(int(x)))
         
         # Model settings
         self.model_name = get_env("MODEL_NAME", self.model_name)

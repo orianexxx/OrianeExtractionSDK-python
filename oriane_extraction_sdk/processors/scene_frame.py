@@ -54,6 +54,14 @@ class SceneFrameProcessor:
         
         # 1. Initial candidate frames via ffmpeg scene detection
         logger.debug(f"🔍 [extract] Initiating ffmpeg scene detection with threshold={scene_thresh}")
+        
+        # Log video file information
+        try:
+            file_size_mb = video_path.stat().st_size / (1024 * 1024)
+            logger.debug(f"📁 [extract] Video file: {video_path.name} ({file_size_mb:.1f} MB)")
+        except Exception:
+            logger.debug(f"📁 [extract] Video file: {video_path.name} (size unknown)")
+        
         tmp_scene = output_dir / "_scene_tmp"
         scene_paths = self._ffmpeg_scene_frames(video_path, tmp_scene, scene_thresh)
         logger.debug(f"✅ [extract] ffmpeg identified {len(scene_paths)} potential scene changes")
@@ -97,7 +105,7 @@ class SceneFrameProcessor:
         return kept_frames
     
     def _ffmpeg_scene_frames(self, video_path: Path, tmp_dir: Path, thresh: float) -> List[Path]:
-        """Extract scene frames using ffmpeg with GPU acceleration when available"""
+        """Extract scene frames using ffmpeg with smart GPU/CPU selection"""
         ffmpeg = which("ffmpeg")
         if not ffmpeg:
             raise VideoProcessingError("ffmpeg not found in PATH")
@@ -108,38 +116,144 @@ class SceneFrameProcessor:
         # Escape comma in select filter
         select = f"select='gt(scene\\,{thresh})'"
         
-        # Try GPU-accelerated version first if available
-        if self.gpu_available:
-            logger.debug("🚀 [extract] Attempting GPU-accelerated scene detection")
-            cmd_gpu = [
-                ffmpeg,
-                "-hwaccel", "cuda",
-                "-hwaccel_output_format", "cuda",
-                "-hide_banner",
-                "-loglevel", "error",
-                "-threads", "0",  # Use all available threads
-                "-i", str(video_path),
-                "-vf", f"hwdownload,format=nv12,{select}",
-                "-vsync", "vfr",
-                "-frame_pts", "1",
-                "-q:v", "2",
-                pattern
-            ]
-            
-            try:
-                result = subprocess.run(cmd_gpu, capture_output=True, text=True, timeout=300)
-                if result.returncode == 0:
-                    logger.debug("✅ [extract] GPU-accelerated scene detection successful")
-                    return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
-                else:
-                    logger.warning(f"GPU acceleration failed: {result.stderr}")
-            except subprocess.TimeoutExpired:
-                logger.warning("GPU-accelerated scene detection timeout")
-            except Exception as e:
-                logger.warning(f"GPU acceleration error: {e}")
+        # Determine if we should use GPU or CPU
+        use_gpu = self._should_use_gpu(video_path)
         
-        # Fallback to CPU-only version
-        logger.debug("🖥️ [extract] Using CPU-only scene detection")
+        if use_gpu:
+            logger.debug("🚀 [extract] Using GPU-accelerated scene detection")
+            frames = self._gpu_scene_detection(ffmpeg, video_path, tmp_dir, select, pattern)
+            if frames:
+                return frames
+            else:
+                logger.warning("🔄 [extract] GPU failed, falling back to CPU")
+        else:
+            logger.debug("🖥️ [extract] Using CPU-only scene detection (smart selection)")
+        
+        # CPU-only version (either selected or fallback)
+        return self._cpu_scene_detection(ffmpeg, video_path, tmp_dir, select, pattern)
+    
+    def _should_use_gpu(self, video_path: Path) -> bool:
+        """Determine if GPU should be used based on configuration and file size"""
+        # Check if GPU acceleration is forced off
+        if self.config.force_cpu_scene_detection:
+            logger.debug("🔒 [GPU] CPU mode forced via configuration")
+            return False
+        
+        # Check if GPU is available
+        if not self.gpu_available:
+            logger.debug("❌ [GPU] GPU not available on this system")
+            return False
+        
+        # Check if smart selection is enabled
+        if not self.config.enable_smart_gpu_selection:
+            logger.debug("🚀 [GPU] Smart selection disabled, using GPU")
+            return True  # Use GPU if available and not forced off
+        
+        # Smart selection based on file size
+        try:
+            file_size_mb = video_path.stat().st_size / (1024 * 1024)
+            threshold = self.config.gpu_size_threshold_mb
+            
+            if file_size_mb >= threshold:
+                logger.debug(f"📊 [GPU] File size {file_size_mb:.1f}MB >= {threshold}MB threshold, using GPU")
+                return True
+            else:
+                logger.debug(f"📊 [GPU] File size {file_size_mb:.1f}MB < {threshold}MB threshold, using CPU")
+                return False
+        except Exception as e:
+            logger.debug(f"⚠️ [GPU] Cannot determine file size ({e}), defaulting to CPU")
+            # If we can't get file size, default to CPU for safety
+            return False
+    
+    def _gpu_scene_detection(self, ffmpeg: str, video_path: Path, tmp_dir: Path, select: str, pattern: str) -> List[Path]:
+        """GPU-accelerated scene detection with multiple strategy attempts"""
+        # Strategy 1: Try optimized GPU command without hwdownload
+        cmd_gpu_optimized = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel", "error",
+            "-hwaccel", "cuda",
+            "-i", str(video_path),
+            "-vf", select,
+            "-vsync", "vfr",
+            "-frame_pts", "1",
+            "-q:v", "2",
+            pattern
+        ]
+        
+        try:
+            logger.debug("🔧 [GPU] Trying optimized GPU command (without hwdownload)")
+            result = subprocess.run(cmd_gpu_optimized, capture_output=True, text=True, timeout=300)
+            if result.returncode == 0:
+                logger.debug("✅ [extract] Optimized GPU scene detection successful")
+                return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
+            else:
+                logger.debug(f"⚠️ [GPU] Optimized command failed: {result.stderr}")
+        except subprocess.TimeoutExpired:
+            logger.warning("⏱️ [extract] Optimized GPU scene detection timeout")
+        except Exception as e:
+            logger.debug(f"⚠️ [GPU] Optimized command error: {e}")
+        
+        # Strategy 2: Try original corrected command with hwdownload
+        cmd_gpu_original = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel", "error",
+            "-hwaccel", "cuda",
+            "-hwaccel_output_format", "cuda",
+            "-i", str(video_path),
+            "-vf", f"hwdownload,format=nv12,{select}",
+            "-vsync", "vfr",
+            "-frame_pts", "1",
+            "-q:v", "2",
+            pattern
+        ]
+        
+        try:
+            logger.debug("🔧 [GPU] Trying original corrected command (with hwdownload)")
+            result = subprocess.run(cmd_gpu_original, capture_output=True, text=True, timeout=300)
+            if result.returncode == 0:
+                logger.debug("✅ [extract] Original GPU scene detection successful")
+                return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
+            else:
+                logger.warning(f"❌ [extract] Original GPU command failed: {result.stderr}")
+        except subprocess.TimeoutExpired:
+            logger.warning("⏱️ [extract] Original GPU scene detection timeout")
+        except Exception as e:
+            logger.warning(f"❌ [extract] Original GPU command error: {e}")
+        
+        # Strategy 3: Try minimal GPU command
+        cmd_gpu_minimal = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel", "error",
+            "-hwaccel", "cuda",
+            "-i", str(video_path),
+            "-vf", f"hwdownload,{select}",
+            "-vsync", "vfr",
+            "-frame_pts", "1",
+            "-q:v", "2",
+            pattern
+        ]
+        
+        try:
+            logger.debug("🔧 [GPU] Trying minimal GPU command")
+            result = subprocess.run(cmd_gpu_minimal, capture_output=True, text=True, timeout=300)
+            if result.returncode == 0:
+                logger.debug("✅ [extract] Minimal GPU scene detection successful")
+                return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
+            else:
+                logger.warning(f"❌ [extract] Minimal GPU command failed: {result.stderr}")
+        except subprocess.TimeoutExpired:
+            logger.warning("⏱️ [extract] Minimal GPU scene detection timeout")
+        except Exception as e:
+            logger.warning(f"❌ [extract] Minimal GPU command error: {e}")
+        
+        logger.warning("🔄 [GPU] All GPU strategies failed")
+        return []
+    
+    def _cpu_scene_detection(self, ffmpeg: str, video_path: Path, tmp_dir: Path, select: str, pattern: str) -> List[Path]:
+        """CPU-only scene detection"""
         cmd_cpu = [
             ffmpeg,
             "-hide_banner",
@@ -156,10 +270,10 @@ class SceneFrameProcessor:
         try:
             result = subprocess.run(cmd_cpu, capture_output=True, text=True, timeout=300)
             if result.returncode != 0:
-                logger.warning(f"CPU scene detection failed: {result.stderr}")
+                logger.warning(f"❌ [extract] CPU scene detection failed: {result.stderr}")
                 return []
         except subprocess.TimeoutExpired:
-            logger.warning("CPU scene detection timeout")
+            logger.warning("⏱️ [extract] CPU scene detection timeout")
             return []
         
         return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
