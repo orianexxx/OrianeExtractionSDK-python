@@ -1,2 +1,377 @@
 # OrianeExtractionSDK-python
-Oriane's Core SDK
+
+**GPU-accelerated video processing SDK for fast cropping, scene frame extraction, frames deduplication, and embedding inference**
+
+_Author: Alex Colls_
+
+## Overview
+
+The OrianeExtractionSDK is a comprehensive Python SDK designed for GPU-accelerated video processing. It provides a complete pipeline for:
+
+- 🎬 **Scene frame extraction** using FFmpeg
+- ✂️ **GPU-accelerated border cropping**
+- 🔍 **Frame deduplication** using perceptual hashing
+- 🧠 **Embedding inference** with CLIP models
+- 🏠 **Local processing only** with no external dependencies
+
+## Features
+
+### Core Processing
+
+- **Video Border Cropping**: Automatically detect and crop letterbox/pillarbox borders
+- **Scene Frame Extraction**: Extract key frames using FFmpeg scene detection
+- **Frame Deduplication**: Remove duplicate frames using perceptual hashing
+- **Embedding Generation**: Generate embeddings using CLIP models (Jina CLIP v2 supported)
+- **Batch Processing**: Process multiple videos concurrently
+- **Local Processing Only**: Removed all external storage and database dependencies focusing on local hardware capacities
+
+### Configuration
+
+- **Environment-based**: All configuration via `.env` files
+- **Flexible**: Override settings programmatically
+- **GPU Support**: CUDA and MPS acceleration
+- **Resource Management**: Configurable batch sizes and worker counts
+
+## Installation
+
+### Prerequisites
+
+- Python 3.8+
+- FFmpeg (for video processing)
+- NVIDIA GPU with CUDA (optional, for GPU acceleration)
+
+### Quick Setup
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/OrianeExtractionSDK-python.git
+cd OrianeExtractionSDK-python
+
+# Run the setup script
+./scripts/setup.sh
+
+# Configure your environment
+cp .env.example .env
+# Edit .env with your settings
+```
+
+### Manual Installation
+
+```bash
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+# Install dependencies
+pip install -r requirements.txt
+# Installed configured for local processing only
+pip install -e .
+```
+
+## Quick Start
+
+```python
+from oriane_extraction_sdk import OrianeExtractionSDK
+
+# Initialize SDK
+sdk = OrianeExtractionSDK()
+
+# Process a single video
+result = sdk.process_video("/path/to/video.mp4")
+
+if result.success:
+    print(f"Processed {result.frames_extracted} frames")
+    print(f"Generated {result.embeddings_generated} embeddings")
+    print(f"Processing time: {result.processing_time:.2f}s")
+else:
+    print(f"Error: {result.error}")
+```
+
+## Configuration
+
+### Environment Variables
+
+The SDK uses environment variables for configuration. Copy `.env.example` to `.env` and configure:
+
+```bash
+# Video Processing
+VP_ENABLE_CROP=1
+VP_ENABLE_DEDUP=1
+VP_BATCH_SIZE=8
+VP_MAX_WORKERS=4
+
+# Model Settings
+MODEL_NAME=jinaai/jina-clip-v2
+MODEL_DEVICE=cuda
+
+# Output Settings
+OUTPUT_DIR=./output
+FRAMES_DIR=./frames
+EMBEDDINGS_DIR=./embeddings
+```
+
+### Programmatic Configuration
+
+```python
+from oriane_extraction_sdk import OrianeExtractionSDK, SDKConfig
+
+# Custom configuration
+config = SDKConfig(
+    batch_size=16,
+    max_workers=8,
+    model_device="cuda",
+    local_mode=True
+)
+
+sdk = OrianeExtractionSDK(config=config)
+```
+
+## Usage Examples
+
+### Basic Video Processing
+
+```python
+from oriane_extraction_sdk import OrianeExtractionSDK
+
+sdk = OrianeExtractionSDK()
+
+# Process single video
+result = sdk.process_video("/path/to/video.mp4")
+print(f"Success: {result.success}")
+print(f"Frames: {result.frames_extracted}")
+print(f"Time: {result.processing_time:.2f}s")
+```
+
+### Batch Processing
+
+```python
+video_paths = [
+    "/path/to/video1.mp4",
+    "/path/to/video2.mp4",
+    "/path/to/video3.mp4"
+]
+
+results = sdk.process_videos(video_paths)
+
+for result in results:
+    if result.success:
+        print(f"✅ {result.video_path}: {result.frames_extracted} frames")
+    else:
+        print(f"❌ {result.video_path}: {result.error}")
+```
+
+### Frame Extraction Only
+
+```python
+# Extract frames without embedding processing
+frames = sdk.extract_frames_only("/path/to/video.mp4")
+print(f"Extracted {len(frames)} frames")
+
+for frame_path in frames:
+    print(f"Frame: {frame_path}")
+```
+
+
+### Custom Processing Pipeline
+
+```python
+# Access individual processors
+border_processor = sdk.border_crop_processor
+scene_processor = sdk.scene_frame_processor
+dedup_processor = sdk.deduplication_processor
+embedding_processor = sdk.embedding_processor
+
+# Custom pipeline
+video_path = Path("/path/to/video.mp4")
+cropped_video = border_processor.crop_video(video_path)
+frames = scene_processor.extract_frames(cropped_video, output_dir)
+unique_frames = dedup_processor.remove_duplicates(frames)
+embeddings = embedding_processor.encode_frames(unique_frames)
+```
+
+## Architecture
+
+### Core Components
+
+- **`OrianeExtractionSDK`**: Main SDK class orchestrating the pipeline
+- **`SDKConfig`**: Configuration management with environment variable support
+- **`ProcessingResult`**: Result object containing processing metrics
+
+### Processors
+
+- **`BorderCropProcessor`**: GPU-accelerated video border cropping
+- **`SceneFrameProcessor`**: Scene-based frame extraction using FFmpeg
+- **`DeduplicationProcessor`**: Perceptual hash-based frame deduplication
+- **`EmbeddingProcessor`**: CLIP model-based embedding generation
+
+### Pipeline Flow
+
+1. **Border Cropping** (optional): Remove letterbox/pillarbox borders
+2. **Scene Extraction**: Extract key frames using scene detection
+3. **Deduplication** (optional): Remove duplicate frames
+4. **Embedding Generation**: Generate embeddings in batches
+
+## Scripts
+
+### Setup Script
+
+```bash
+./scripts/setup.sh
+```
+
+Sets up the development environment:
+
+- Creates virtual environment
+- Installs dependencies
+- Creates configuration files
+- Checks system requirements
+
+### Test Script
+
+```bash
+./scripts/test.sh
+```
+
+Runs comprehensive tests:
+
+- Import tests
+- Configuration tests
+- SDK initialization tests
+- Unit tests (if available)
+- Code quality checks
+
+## Development
+
+### Running Tests
+
+```bash
+# Run all tests
+./scripts/test.sh
+
+# Run specific tests
+python -m pytest tests/
+
+# Run with coverage
+python -m pytest tests/ --cov=oriane_extraction_sdk
+```
+
+### Code Quality
+
+```bash
+# Format code
+black oriane_extraction_sdk/
+
+# Lint code
+flake8 oriane_extraction_sdk/
+
+# Type checking
+mypy oriane_extraction_sdk/
+```
+
+### Building Distribution
+
+```bash
+# Build package
+python setup.py sdist bdist_wheel
+
+# Install locally
+pip install -e .
+```
+
+## Dependencies
+
+### Core
+
+- `python-dotenv`: Environment configuration
+- `opencv-python`: Video processing
+- `numpy`: Numerical operations
+- `torch`: Deep learning framework
+- `transformers`: CLIP models
+- `pillow`: Image processing
+
+
+### Development
+
+- `pytest`: Testing framework
+- `flake8`: Code linting
+- `black`: Code formatting
+- `mypy`: Type checking
+
+## Performance
+
+### GPU Acceleration
+
+- CUDA support for NVIDIA GPUs
+- MPS support for Apple Silicon
+- Automatic fallback to CPU
+
+### Memory Management
+
+- Configurable batch sizes
+- GPU memory monitoring
+- Automatic cleanup
+
+### Concurrency
+
+- Multi-threaded frame processing
+- Parallel video processing
+
+## Troubleshooting
+
+### Common Issues
+
+**FFmpeg not found**
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install ffmpeg
+
+# macOS
+brew install ffmpeg
+
+# CentOS/RHEL
+sudo yum install ffmpeg
+```
+
+**CUDA out of memory**
+
+```python
+# Reduce batch size
+sdk.update_config(batch_size=4)
+
+# Or use CPU
+sdk.update_config(model_device="cpu")
+```
+
+
+### Logging
+
+```python
+import logging
+
+# Enable debug logging
+logging.getLogger('oriane_extraction_sdk').setLevel(logging.DEBUG)
+```
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests
+5. Run the test suite
+6. Submit a pull request
+
+## License
+
+MIT License - see LICENSE file for details.
+
+## Support
+
+For issues and questions:
+
+- GitHub Issues: [Create an issue](https://github.com/yourusername/OrianeExtractionSDK-python/issues)
+- Documentation: [Wiki](https://github.com/yourusername/OrianeExtractionSDK-python/wiki)
+
+---
+
+**OrianeExtractionSDK** - Powering GPU-accelerated video processing pipelines
