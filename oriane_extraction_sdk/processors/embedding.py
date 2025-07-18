@@ -171,7 +171,7 @@ class EmbeddingProcessor:
                 image_features = image_features / image_features.norm(dim=-1, keepdim=True)
                 
                 # Convert to CPU and list
-                embeddings = image_features.cpu().numpy().tolist()
+                embeddings = image_features.cpu().float().numpy().tolist()
                 
             return embeddings
             
@@ -205,7 +205,7 @@ class EmbeddingProcessor:
                 text_features = text_features / text_features.norm(dim=-1, keepdim=True)
                 
                 # Convert to CPU and list
-                embeddings = text_features.cpu().numpy().tolist()
+                embeddings = text_features.cpu().float().numpy().tolist()
                 
             return embeddings
             

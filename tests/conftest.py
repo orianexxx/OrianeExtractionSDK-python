@@ -17,9 +17,11 @@ from oriane_extraction_sdk import OrianeExtractionSDK, SDKConfig
 from oriane_extraction_sdk.exceptions import *
 
 # Test assets paths
-ASSETS_DIR = Path(__file__).parent.parent / "assets"
+TESTS_DIR = Path(__file__).parent
+ASSETS_DIR = TESTS_DIR / "assets"
 IMAGES_DIR = ASSETS_DIR / "images"
 VIDEOS_DIR = ASSETS_DIR / "videos"
+OUTPUT_DIR = TESTS_DIR / ".output"
 
 # Test data configurations
 TEST_IMAGES = [
@@ -88,7 +90,7 @@ def temp_dir():
     shutil.rmtree(temp_dir, ignore_errors=True)
 
 @pytest.fixture
-def test_config(temp_dir):
+def test_config():
     """Provide a test configuration for SDK."""
     return SDKConfig(
         # Video processing settings
@@ -102,8 +104,8 @@ def test_config(temp_dir):
         model_device="cpu",  # Use CPU for testing to avoid GPU issues
         
         # Output settings
-        tmp_dir=temp_dir / "tmp",
-        frames_dir=temp_dir / "frames",
+        tmp_dir=OUTPUT_DIR / "tmp",
+        frames_dir=OUTPUT_DIR / "frames",
         
         # Processing settings
         scene_thresh=0.3,
@@ -269,6 +271,9 @@ def pytest_runtest_setup(item):
     if "sample_image_path" in item.fixturenames:
         if not IMAGES_DIR.exists() or not any(IMAGES_DIR.glob("*")):
             pytest.skip("Test images not available")
+    
+    # Ensure output directory exists
+    OUTPUT_DIR.mkdir(exist_ok=True)
 
 # Utility functions for tests
 def create_test_video_info(video_path: Path) -> Dict[str, Any]:

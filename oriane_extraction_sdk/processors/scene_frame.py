@@ -23,6 +23,7 @@ class SceneFrameProcessor:
     
     def __init__(self, config: SDKConfig):
         self.config = config
+        self.gpu_available = self._check_gpu_availability()
     
     @profile_operation
     def extract_frames(
@@ -96,7 +97,7 @@ class SceneFrameProcessor:
         return kept_frames
     
     def _ffmpeg_scene_frames(self, video_path: Path, tmp_dir: Path, thresh: float) -> List[Path]:
-        """Extract scene frames using ffmpeg"""
+        """Extract scene frames using ffmpeg with GPU acceleration when available"""
         ffmpeg = which("ffmpeg")
         if not ffmpeg:
             raise VideoProcessingError("ffmpeg not found in PATH")
@@ -105,12 +106,45 @@ class SceneFrameProcessor:
         pattern = str(tmp_dir / "%d.png")
         
         # Escape comma in select filter
-        select = f"select='gt(scene\\\\,{thresh})'"
+        select = f"select='gt(scene\\,{thresh})'"
         
-        cmd = [
+        # Try GPU-accelerated version first if available
+        if self.gpu_available:
+            logger.debug("🚀 [extract] Attempting GPU-accelerated scene detection")
+            cmd_gpu = [
+                ffmpeg,
+                "-hwaccel", "cuda",
+                "-hwaccel_output_format", "cuda",
+                "-hide_banner",
+                "-loglevel", "error",
+                "-threads", "0",  # Use all available threads
+                "-i", str(video_path),
+                "-vf", f"hwdownload,format=nv12,{select}",
+                "-vsync", "vfr",
+                "-frame_pts", "1",
+                "-q:v", "2",
+                pattern
+            ]
+            
+            try:
+                result = subprocess.run(cmd_gpu, capture_output=True, text=True, timeout=300)
+                if result.returncode == 0:
+                    logger.debug("✅ [extract] GPU-accelerated scene detection successful")
+                    return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
+                else:
+                    logger.warning(f"GPU acceleration failed: {result.stderr}")
+            except subprocess.TimeoutExpired:
+                logger.warning("GPU-accelerated scene detection timeout")
+            except Exception as e:
+                logger.warning(f"GPU acceleration error: {e}")
+        
+        # Fallback to CPU-only version
+        logger.debug("🖥️ [extract] Using CPU-only scene detection")
+        cmd_cpu = [
             ffmpeg,
             "-hide_banner",
             "-loglevel", "error",
+            "-threads", "0",  # Use all available threads
             "-i", str(video_path),
             "-vf", select,
             "-vsync", "vfr",
@@ -120,12 +154,12 @@ class SceneFrameProcessor:
         ]
         
         try:
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            result = subprocess.run(cmd_cpu, capture_output=True, text=True, timeout=300)
             if result.returncode != 0:
-                logger.warning(f"ffmpeg scene detection failed: {result.stderr}")
+                logger.warning(f"CPU scene detection failed: {result.stderr}")
                 return []
         except subprocess.TimeoutExpired:
-            logger.warning("ffmpeg scene detection timeout")
+            logger.warning("CPU scene detection timeout")
             return []
         
         return sorted(tmp_dir.glob("*.png"), key=lambda p: int(p.stem))
@@ -209,7 +243,7 @@ class SceneFrameProcessor:
         return x0, y0, x1 - x0, y1 - y0
     
     def _is_solid_color(self, img: np.ndarray) -> bool:
-        """Check if image is solid color"""
+        """Check if image is solid color using optimized vectorized operations"""
         if img is None:
             return True
         
@@ -217,12 +251,14 @@ class SceneFrameProcessor:
         if h < self.config.solid_min_dim or w < self.config.solid_min_dim:
             return self._is_mono(img)
         
-        b, g, r = cv2.split(img)
-        return (
-            np.std(b) < self.config.solid_std_thresh and
-            np.std(g) < self.config.solid_std_thresh and
-            np.std(r) < self.config.solid_std_thresh
-        )
+        # Use vectorized operations for better performance
+        if img.ndim == 3 and img.shape[2] == 3:
+            # Calculate std for all channels at once
+            std_per_channel = np.std(img, axis=(0, 1))
+            return np.all(std_per_channel < self.config.solid_std_thresh)
+        else:
+            # Fallback for other formats
+            return np.std(img) < self.config.solid_std_thresh
     
     def _is_mono(self, img: np.ndarray) -> bool:
         """Check if image is monochrome"""
@@ -284,3 +320,39 @@ class SceneFrameProcessor:
     def is_available(self) -> bool:
         """Check if ffmpeg is available"""
         return which("ffmpeg") is not None
+    
+    def _check_gpu_availability(self) -> bool:
+        """Check if GPU acceleration is available"""
+        try:
+            # Check if nvidia-smi is available
+            result = subprocess.run(
+                ["nvidia-smi", "-L"], 
+                capture_output=True, 
+                text=True, 
+                timeout=5
+            )
+            if result.returncode != 0:
+                return False
+            
+            # Check if ffmpeg supports CUDA
+            ffmpeg = which("ffmpeg")
+            if not ffmpeg:
+                return False
+            
+            result = subprocess.run(
+                [ffmpeg, "-hwaccels"], 
+                capture_output=True, 
+                text=True, 
+                timeout=5
+            )
+            
+            if result.returncode == 0 and "cuda" in result.stdout.lower():
+                logger.debug("✅ GPU acceleration available")
+                return True
+            else:
+                logger.debug("❌ GPU acceleration not available")
+                return False
+                
+        except (subprocess.TimeoutExpired, FileNotFoundError, Exception) as e:
+            logger.debug(f"❌ GPU check failed: {e}")
+            return False

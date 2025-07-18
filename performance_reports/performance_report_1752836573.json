@@ -1,0 +1,197 @@
+{
+  "video_file": "DIgnU2iIlL3.mp4",
+  "video_size_mb": 21.667044639587402,
+  "video_duration_sec": 0.0,
+  "test_timestamp": "2025-07-18 13:02:53",
+  "system_info": {
+    "cpu_count": 12,
+    "cpu_freq": {
+      "current": 899.9944999999999,
+      "min": 800.0,
+      "max": 5000.0
+    },
+    "memory_total_gb": 31.132915496826172,
+    "platform": {
+      "system": "Linux",
+      "node": "ubuntu",
+      "release": "6.8.0-52-generic",
+      "version": "#53-Ubuntu SMP PREEMPT_DYNAMIC Sat Jan 11 00:06:25 UTC 2025",
+      "machine": "x86_64",
+      "processor": "x86_64"
+    },
+    "gpu_info": [
+      {
+        "name": "NVIDIA GeForce RTX 2060",
+        "memory_total_mb": 6144.0,
+        "driver": "570.148.08"
+      }
+    ]
+  },
+  "processor_results": [
+    {
+      "processor_name": "BorderCropProcessor",
+      "test_type": "CPU",
+      "execution_time": 1.790564775466919,
+      "success": true,
+      "error": null,
+      "frames_processed": 0,
+      "cpu_usage": 47.15,
+      "memory_usage": 54.2,
+      "gpu_usage": 38.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "output_path": "/tmp/tmpe95mbid2/DIgnU2iIlL3.mp4",
+        "output_exists": true,
+        "output_size_mb": 21.667044639587402
+      }
+    },
+    {
+      "processor_name": "BorderCropProcessor",
+      "test_type": "GPU",
+      "execution_time": 0.5257229804992676,
+      "success": true,
+      "error": null,
+      "frames_processed": 0,
+      "cpu_usage": 29.700000000000003,
+      "memory_usage": 54.55,
+      "gpu_usage": 35.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "output_path": "/tmp/tmp5kbg58cf/DIgnU2iIlL3.mp4",
+        "output_exists": true,
+        "output_size_mb": 21.667044639587402
+      }
+    },
+    {
+      "processor_name": "SceneFrameProcessor",
+      "test_type": "CPU",
+      "execution_time": 17.415045022964478,
+      "success": true,
+      "error": null,
+      "frames_processed": 13,
+      "cpu_usage": 31.049999999999997,
+      "memory_usage": 54.7,
+      "gpu_usage": 27.5,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "frames_extracted": 13,
+        "avg_frame_size_kb": 1619.6420522836538
+      }
+    },
+    {
+      "processor_name": "SceneFrameProcessor",
+      "test_type": "GPU",
+      "execution_time": 42.88125133514404,
+      "success": true,
+      "error": null,
+      "frames_processed": 13,
+      "cpu_usage": 35.55,
+      "memory_usage": 55.1,
+      "gpu_usage": 28.999999999999996,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "frames_extracted": 13,
+        "avg_frame_size_kb": 1657.691631610577
+      }
+    },
+    {
+      "processor_name": "DeduplicationProcessor",
+      "test_type": "Small Set",
+      "execution_time": 0.45490598678588867,
+      "success": true,
+      "error": null,
+      "frames_processed": 5,
+      "cpu_usage": 55.3,
+      "memory_usage": 54.8,
+      "gpu_usage": 21.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "input_frames": 5,
+        "output_frames": 5,
+        "duplicates_removed": 0,
+        "deduplication_rate": 0.0
+      }
+    },
+    {
+      "processor_name": "DeduplicationProcessor",
+      "test_type": "Large Set",
+      "execution_time": 0.6045699119567871,
+      "success": true,
+      "error": null,
+      "frames_processed": 13,
+      "cpu_usage": 40.5,
+      "memory_usage": 54.7,
+      "gpu_usage": 21.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "input_frames": 13,
+        "output_frames": 13,
+        "duplicates_removed": 0,
+        "deduplication_rate": 0.0
+      }
+    },
+    {
+      "processor_name": "EmbeddingProcessor",
+      "test_type": "CPU Mock",
+      "execution_time": 0.018256187438964844,
+      "success": true,
+      "error": null,
+      "frames_processed": 5,
+      "cpu_usage": 41.4,
+      "memory_usage": 54.75,
+      "gpu_usage": 37.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "embeddings_generated": 5,
+        "embedding_dimension": 512,
+        "avg_processing_time_per_frame": 0.0036512374877929687
+      }
+    },
+    {
+      "processor_name": "EmbeddingProcessor",
+      "test_type": "GPU Mock",
+      "execution_time": 0.001323699951171875,
+      "success": true,
+      "error": null,
+      "frames_processed": 5,
+      "cpu_usage": 48.75,
+      "memory_usage": 54.6,
+      "gpu_usage": 38.0,
+      "gpu_memory_usage": 1.2532552083333335,
+      "additional_metrics": {
+        "embeddings_generated": 5,
+        "embedding_dimension": 512,
+        "avg_processing_time_per_frame": 0.000264739990234375
+      }
+    }
+  ],
+  "summary": {
+    "total_test_time": 155.48432755470276,
+    "tests_run": 8,
+    "successful_tests": 8,
+    "failed_tests": 0,
+    "processor_comparison": {
+      "BorderCropProcessor": {
+        "cpu_time": 1.790564775466919,
+        "gpu_time": 0.5257229804992676,
+        "speedup": 3.4059092751974793,
+        "improvement_percent": 70.63926490108815,
+        "winner": "GPU"
+      },
+      "SceneFrameProcessor": {
+        "cpu_time": 17.415045022964478,
+        "gpu_time": 42.88125133514404,
+        "speedup": 0.4061225939246714,
+        "improvement_percent": -146.23106789903997,
+        "winner": "CPU"
+      },
+      "EmbeddingProcessor": {
+        "cpu_time": 0.018256187438964844,
+        "gpu_time": 0.001323699951171875,
+        "speedup": 13.79178674351585,
+        "improvement_percent": 92.74930784098626,
+        "winner": "GPU"
+      }
+    }
+  }
+}

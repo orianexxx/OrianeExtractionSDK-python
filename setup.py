@@ -20,9 +20,6 @@ else:
         "torch>=1.9.0",
         "transformers>=4.20.0",
         "pillow>=8.3.0",
-        "boto3>=1.20.0",
-        "psycopg2-binary>=2.9.0",
-        "qdrant-client>=1.0.0",
     ]
 
 setup(
@@ -63,11 +60,6 @@ setup(
             "pytest>=6.0.0",
             "pytest-cov>=3.0.0",
             "pytest-mock>=3.6.0",
-        ],
-    },
-    entry_points={
-        "console_scripts": [
-            "oriane-sdk=oriane_extraction_sdk.cli:main",
         ],
     },
     include_package_data=True,

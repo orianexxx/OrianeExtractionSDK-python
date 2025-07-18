@@ -32,7 +32,6 @@ from .exceptions import (
     OrianeExtractionError,
     VideoProcessingError,
     EmbeddingError,
-    StorageError,
     ConfigurationError
 )
 
@@ -48,6 +47,5 @@ __all__ = [
     "OrianeExtractionError",
     "VideoProcessingError",
     "EmbeddingError",
-    "StorageError",
     "ConfigurationError"
 ]

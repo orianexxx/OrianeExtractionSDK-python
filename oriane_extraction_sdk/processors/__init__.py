@@ -9,12 +9,10 @@ from .border_crop import BorderCropProcessor
 from .scene_frame import SceneFrameProcessor
 from .deduplication import DeduplicationProcessor
 from .embedding import EmbeddingProcessor
-from .storage import StorageProcessor
 
 __all__ = [
     "BorderCropProcessor",
     "SceneFrameProcessor", 
     "DeduplicationProcessor",
-    "EmbeddingProcessor",
-    "StorageProcessor"
+    "EmbeddingProcessor"
 ]
