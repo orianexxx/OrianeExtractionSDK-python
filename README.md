@@ -2,8 +2,6 @@
 
 **GPU-accelerated video processing SDK for fast cropping, scene frame extraction, frames deduplication, and embedding inference**
 
-_Author: Alex Colls_
-
 ## Overview
 
 The OrianeExtractionSDK is a comprehensive Python SDK designed for GPU-accelerated video processing. It provides a complete pipeline for:
@@ -44,7 +42,7 @@ The OrianeExtractionSDK is a comprehensive Python SDK designed for GPU-accelerat
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/OrianeExtractionSDK-python.git
+git clone https://github.com/Orianexyz/OrianeExtractionSDK-python.git
 cd OrianeExtractionSDK-python
 
 # Run the setup script
@@ -170,7 +168,6 @@ for frame_path in frames:
     print(f"Frame: {frame_path}")
 ```
 
-
 ### Custom Processing Pipeline
 
 ```python
@@ -288,7 +285,6 @@ pip install -e .
 - `transformers`: CLIP models
 - `pillow`: Image processing
 
-
 ### Development
 
 - `pytest`: Testing framework
@@ -342,7 +338,6 @@ sdk.update_config(batch_size=4)
 sdk.update_config(model_device="cpu")
 ```
 
-
 ### Logging
 
 ```python
@@ -361,17 +356,18 @@ logging.getLogger('oriane_extraction_sdk').setLevel(logging.DEBUG)
 5. Run the test suite
 6. Submit a pull request
 
-## License
-
-MIT License - see LICENSE file for details.
-
 ## Support
 
 For issues and questions:
 
-- GitHub Issues: [Create an issue](https://github.com/yourusername/OrianeExtractionSDK-python/issues)
-- Documentation: [Wiki](https://github.com/yourusername/OrianeExtractionSDK-python/wiki)
+- GitHub Issues: [Create an issue](https://github.com/Orianexyz/OrianeExtractionSDK-python/issues)
+- Documentation: [Docs](https://github.com/Orianexyz/OrianeExtractionSDK-python/docs)
+- Examples: [Examples](https://github.com/Orianexyz/OrianeExtractionSDK-python/docs/examples)
 
 ---
 
 **OrianeExtractionSDK** - Powering GPU-accelerated video processing pipelines
+
+_Author: Alex Colls_
+_Contact: alex@oriane.xyz_
+_Repository: https://github.com/Orianexyz/OrianeExtractionSDK-python_
