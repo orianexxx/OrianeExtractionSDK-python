@@ -1,233 +1,154 @@
-# Video Extraction Pipeline API
+# Oriane Video-to-Embedding Pipeline
 
-**Author:** Alex Colls
+![CI](https://img.shields.io/badge/status-alpha-orange)
+End-to-end extractor that turns raw Instagram videos into searchable CLIP
+embeddings stored in Qdrant.
 
-A FastAPI-based video processing pipeline that extracts, crops, and processes video frames from various platforms. The API supports background job processing with structured logging and progress tracking.
-
-## Features
-
-- **Video Processing**: Extract and crop video frames from multiple platforms (Instagram, YouTube, etc.)
-- **Background Jobs**: Asynchronous processing with job status tracking
-- **Structured Logging**: Detailed logging with timestamps and log levels
-- **Progress Tracking**: Real-time progress updates during processing
-- **API Authentication**: Support for API key authentication
-- **Scalable Architecture**: Built with FastAPI and supports concurrent processing
-
-## Installation
-
-### Prerequisites
-- Python 3.8+
-- Required environment variables (see Configuration section)
-
-### Setup
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-repo/video-extraction-pipeline.git
-   cd video-extraction-pipeline/api/pipeline
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Set up environment variables:
-   ```bash
-   cp .env.sample .env
-   # Edit .env with your configuration
-   ```
-
-4. Run the development server:
-   ```bash
-   ./scripts/start_dev.sh
-   ```
-
-## Configuration
-
-### Environment Variables
-
-The following environment variables are required:
-
-- `API_KEY`: Authentication key for API access
-- `CORS_ORIGINS`: Comma-separated list of allowed origins
-- `MAX_VIDEOS_PER_REQUEST`: Maximum number of videos per request (default: 100)
-- `DEBUG_PIPELINE`: Enable debug logging for pipeline execution (0 or 1)
-- `PIPELINE_ENTRYPOINT`: Path to the pipeline entrypoint script
-- `JOB_INPUT`: JSON string containing job items (set automatically)
-
-### Database Configuration
-
-- `DATABASE_URL`: Database connection string (if using persistent storage)
-- `REDIS_URL`: Redis connection string (if using Redis for job storage)
-
-## API Endpoints
-
-### POST /process
-
-Submit a batch of videos for processing.
-
-**Request:**
-```json
-{
-  "items": [
-    {
-      "platform": "instagram",
-      "code": "ABC123"
-    },
-    {
-      "platform": "youtube",
-      "code": "XYZ789"
-    }
-  ]
-}
+```
+┌──────────┐ 0  download    ┌───────────────┐ 1  crop (opt.) ┌───────────────┐ 2 scene detect ┌──────────────┐
+│ S3 video │──────────────►│ border_crop.py│───────────────►│ scene_framing │───────────────►│ deduplicate │
+└──────────┘                └───────────────┘                └───────────────┘                └──────────────┘
+                                                                                                   │
+                                                                                                   ▼
+                          5  embed & upsert ┌───────────────┐ 4 CLIP embeds  ┌──────────────┐   ┌───────────┐
+                                            │ infer_embeds  │───────────────►│ store_embeds │──►│  Qdrant   │
+                                            └───────────────┘                └──────────────┘   └───────────┘
+                                                                                                   ▲
+                                                                                                   │
+                                                                         3 async upload frames     │
+                                                                         ───────────────────────────┘
 ```
 
-**Response:**
-```json
-{
-  "jobId": "123e4567-e89b-12d3-a456-426614174000"
-}
+The central orchestrator is `entrypoint.py` which glues together lightweight
+modules in `src/` and runtime configuration from `config/`.
+
+---
+
+## 1. Repository layout
+
+```
+core/py/pipeline/
+├── entrypoint.py            # main entrypoint triggered by Docker / scripts
+├── src/                     # stateless, testable processing stages
+│   ├── download_videos.py   # S3 → local tmp/
+│   ├── border_cropping.py   # Phase 1: smart letter-box removal (GPU ffmpeg)
+│   ├── scene_framing.py     # Phase 2: scene-change sampling (PySceneDetect)
+│   ├── deduplicate_frames.py# Phase 3: perceptual-hash filtering
+│   ├── upload_frames.py     # Phase 3b: async S3 multipart uploads
+│   ├── infer_embeds.py      # Phase 4: batch CLIP embeddings (Jina-CLIP-v2)
+│   ├── store_embeds.py      # Phase 5: Qdrant upsert
+│   └── pipeline.py          # Thin wrapper that strings phases 1-5 together
+├── config/                  # Single source of truth for env + logging
+│   ├── env_config.py        # immutable `settings` dataclass
+│   ├── logging_config.py    # Rich console + JSONL file logs
+│   └── profiler.py          # tiny decorator for phase timings
+├── test/                    # helper scripts, sample media & docs
+├── models/                  # pre-downloaded model weights (if any)
+├── Dockerfile               # production image with CUDA-accelerated FFmpeg
+└── requirements.txt         # pinned dependencies
 ```
 
-### GET /status/{jobId}
+---
 
-Get job status and structured logs.
-
-**Response:**
-```json
-{
-  "status": "completed",
-  "progress": 100,
-  "createdAt": "2023-10-01T10:00:00Z",
-  "updatedAt": "2023-10-01T10:05:00Z",
-  "items": [
-    {
-      "platform": "instagram",
-      "code": "ABC123"
-    }
-  ],
-  "logs": [
-    {
-      "ts": "2023-10-01T10:00:05Z",
-      "level": "INFO",
-      "msg": "Starting video processing for item 1"
-    },
-    {
-      "ts": "2023-10-01T10:00:10Z",
-      "level": "INFO",
-      "msg": "Processing completed successfully"
-    }
-  ]
-}
-```
-
-## Scripts
-
-### Migration Script
-
-To migrate old log formats to the new structured logs array:
+## 2. Quick start
 
 ```bash
-python3 scripts/migrate_logs.py
+# 1. Clone & enter repo
+$ git clone git@github.com:oriane-labs/extraction-pipeline.git && cd extraction-pipeline/core/py/pipeline
+
+# 2. Copy env template and fill in secrets (AWS, Postgres, Qdrant …)
+$ cp .env.example .env && $EDITOR .env
+
+# 3. Run end-to-end on sample JOB_INPUT
+$ ./test/test_locally.sh              # CPU or GPU
+# or
+$ ./test/test_docker.sh               # reproducible container build
 ```
 
-This script converts old `log` string fields to structured `logs[]` arrays for backward compatibility.
+The _test_ scripts take care of virtual-environment management, dependency
+installation, Docker build caching and log aggregation. See
+`test/README.md` for details.
 
-### Development Scripts
+---
 
-- `scripts/start_dev.sh`: Start development server
-- `scripts/test.sh`: Run tests
-- `scripts/docker_build.sh`: Build Docker image
-- `scripts/run_gpu_container.sh`: Run GPU-enabled container
-- `scripts/run_pipeline.sh`: Build and run container with environment variables
+## 3. Runtime configuration
 
-### Run Pipeline
+All knobs are exposed as environment variables (see comments in
+`config/env_config.py`). Sensible defaults make every feature opt-in:
 
-To build and run the Docker container with the necessary environment variables, use:
+| Variable             | Default             | Purpose                                            |
+| -------------------- | ------------------- | -------------------------------------------------- |
+| `AWS_REGION`         | us-east-1           | S3 region for video / frame buckets                |
+| `S3_VIDEOS_BUCKET`   | oriane-contents     | Source bucket containing `platform/code/video.mp4` |
+| `S3_FRAMES_BUCKET`   | oriane-frames       | Destination bucket for extracted PNGs              |
+| `VP_ENABLE_CROP`     | 1                   | Toggle border_cropping phase                       |
+| `VP_ENABLE_DEDUP`    | 1                   | Toggle perceptual-hash deduplication               |
+| `VP_SAMPLE_FPS`      | 0.1                 | Target sampling rate for scene detect              |
+| `VP_BATCH_SIZE`      | 8                   | CLIP batch size                                    |
+| `CLIP_MODEL`         | jinaai/jina-clip-v2 | HuggingFace model name                             |
+| `QDRANT_URL` / `KEY` | –                   | Vector DB endpoint & API key                       |
+| `DB_*`               | –                   | Aurora Postgres creds (only needed in prod)        |
+
+Adjust them in `.env` or via `docker run -e` flags.
+
+---
+
+## 4. Data flow in depth
+
+1. **Download** – `src/download_videos.py` streams the MP4 from
+   `s3://$S3_VIDEOS_BUCKET/<platform>/<code>/video.mp4` into a tmp dir.
+2. **Crop (opt.)** – Black bars are removed by sampling `VP_CROP_PROBES`
+   random positions, running `ffmpeg cropdetect`, and re-encoding on the GPU.
+3. **Scene framing** – `PySceneDetect` extracts representative frames at
+   `VP_SAMPLE_FPS`. Results are stored as `{idx}_{sec}.png`.
+4. **Dedup (opt.)** – Adjacent frames with a dHash distance `≤VP_TOLERANCE`
+   are removed.
+5. **Async upload** – Extracted PNGs are uploaded concurrently to
+   `s3://$S3_FRAMES_BUCKET/<platform>/<code>/` while the pipeline continues.
+6. **CLIP embeddings** – Frames are batched (`VP_BATCH_SIZE`) through a
+   _Jina-CLIP v2_ encoder on GPU.
+7. **Qdrant upsert** – Each vector is inserted with a deterministic SHA-1
+   primary key that encodes `(video_code, frame_number)` so reruns are idempotent.
+8. **Book-keeping** – Success / failure events are recorded in Aurora PG
+   unless `LOCAL_MODE=1`.
+
+---
+
+## 5. Extending / debugging
+
+• **Swap models**: point `CLIP_MODEL` to any 512-dim CLIP variant.
+• **Experiment with thresholds**: nearly every magic number lives in env vars.
+• **Profiling**: each phase is wrapped by `@profile` – set
+`PROFILE_JSON=run.prof` to dump Chrome-compatible traces.
+
+> Tip: enable Rich tracebacks & JSONL logs for blazing-fast root-cause search.
+
+---
+
+## 6. Production deployment
+
+The `Dockerfile` produces a self-contained CUDA 12 image (≈3 GB) that ships a
+custom-built FFmpeg with NVENC/NPP for zero-copy GPU cropping. Pair it with
+an Amazon ECS task or Kubernetes Job and feed it via SQS/Lambda triggering
+mechanisms.
+
+A minimal `docker run` looks like:
 
 ```bash
-./scripts/run_pipeline.sh
+docker run --rm \
+  --gpus all \
+  --env-file .env \
+  -e "JOB_INPUT=$(cat test/job_input.json | tr -d '\n')" \
+  -v $HOME/.aws:/root/.aws:ro \
+  extraction-pipeline:dev
 ```
 
-This script will:
-1. Load environment variables from the `.env` file
-2. Build the Docker image using the loaded configuration
-3. Run the container with the `--env-file` flag to pass all environment variables
+---
 
-**Important**: Ensure you have the `.env` file set up with the required configurations before running the script. Copy `.env.sample` to `.env` and edit it with your credentials and settings.
+## 7. License
 
-## Development
+© 2024 Oriane Labs. Released under the Apache-2.0 license.
 
-### Running Tests
+---
 
-```bash
-# Run all tests
-./scripts/test.sh
-
-# Run specific test file
-python3 -m pytest tests/unit/test_api_functionality.py
-
-# Run integration tests
-python3 -m pytest tests/integration/
-```
-
-### Building for Production
-
-```bash
-# Build Docker image
-./scripts/docker_build.sh
-
-# Deploy to EKS
-./deploy_to_eks.sh
-```
-
-## Logging
-
-The API uses structured logging with the following format:
-
-- **Timestamp**: ISO format with UTC timezone
-- **Level**: INFO, ERROR, DEBUG, WARNING
-- **Message**: Human-readable log message
-
-Logs are stored in the job model and returned via the `/status/{jobId}` endpoint.
-
-## Job Processing
-
-Jobs are processed asynchronously with the following workflow:
-
-1. **PENDING**: Job is queued for processing
-2. **RUNNING**: Job is actively being processed
-3. **COMPLETED**: Job finished successfully
-4. **FAILED**: Job encountered an error
-
-Progress is tracked as a percentage (0-100) and updated in real-time during processing.
-
-## Deployment
-
-The API can be deployed using:
-
-- **Docker**: Use the provided Dockerfile
-- **Kubernetes**: Use the deployment files in `deploy/kubernetes/`
-- **AWS EKS**: Use the deployment scripts in `deploy/`
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests
-5. Submit a pull request
-
-## License
-
-This project is licensed under the Apache License 2.0 - see the LICENSE file for details.
-
-## Changelog
-
-### v1.1.0
-- Added structured logging with `logs[]` arrays
-- Improved API response format
-- Added migration script for backward compatibility
-- Enhanced progress tracking
-- Updated documentation with new examples
+_Questions or feedback? Open an issue or reach us at **dev@oriane.xyz**._
