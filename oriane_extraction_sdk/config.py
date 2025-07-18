@@ -110,8 +110,8 @@ class SDKConfig:
         self.frames_dir = Path(get_env("ORIANE_FRAMES_DIR", str(self.frames_dir)))
         
         # Video processing settings
-        self.crop_enabled = get_env("ORIANE_ENABLE_CROP", "1", lambda x: bool(int(x)))
-        self.dedup_enabled = get_env("ORIANE_ENABLE_DEDUP", "1", lambda x: bool(int(x)))
+        self.crop_enabled = get_env("ORIANE_ENABLE_CROP", self.crop_enabled, lambda x: bool(int(x)))
+        self.dedup_enabled = get_env("ORIANE_ENABLE_DEDUP", self.dedup_enabled, lambda x: bool(int(x)))
         self.min_frames = get_env("ORIANE_MIN_FRAMES", self.min_frames, int)
         self.max_workers = get_env("ORIANE_MAX_WORKERS", self.max_workers, int)
         self.batch_size = get_env("ORIANE_BATCH_SIZE", self.batch_size, int)
@@ -124,9 +124,9 @@ class SDKConfig:
         self.tolerance = get_env("ORIANE_TOLERANCE", self.tolerance, int)
         
         # GPU/CPU selection settings
-        self.force_cpu_scene_detection = get_env("ORIANE_FORCE_CPU_SCENE_DETECTION", "0", lambda x: bool(int(x)))
+        self.force_cpu_scene_detection = get_env("ORIANE_FORCE_CPU_SCENE_DETECTION", self.force_cpu_scene_detection, lambda x: bool(int(x)))
         self.gpu_size_threshold_mb = get_env("ORIANE_GPU_SIZE_THRESHOLD_MB", self.gpu_size_threshold_mb, float)
-        self.enable_smart_gpu_selection = get_env("ORIANE_ENABLE_SMART_GPU_SELECTION", "1", lambda x: bool(int(x)))
+        self.enable_smart_gpu_selection = get_env("ORIANE_ENABLE_SMART_GPU_SELECTION", self.enable_smart_gpu_selection, lambda x: bool(int(x)))
         
         # Crop detection settings
         self.crop_probes = get_env("ORIANE_CROP_PROBES", self.crop_probes, int)
@@ -140,9 +140,9 @@ class SDKConfig:
         self.crop_cq = get_env("ORIANE_CROP_CQ", self.crop_cq, int)
         
         # Processing output settings
-        self.output_embeddings = get_env("ORIANE_OUTPUT_EMBEDDINGS", "1", lambda x: bool(int(x)))
-        self.output_metadata = get_env("ORIANE_OUTPUT_METADATA", "1", lambda x: bool(int(x)))
-        self.cleanup_temp_files = get_env("ORIANE_CLEANUP_TEMP_FILES", "1", lambda x: bool(int(x)))
+        self.output_embeddings = get_env("ORIANE_OUTPUT_EMBEDDINGS", self.output_embeddings, lambda x: bool(int(x)))
+        self.output_metadata = get_env("ORIANE_OUTPUT_METADATA", self.output_metadata, lambda x: bool(int(x)))
+        self.cleanup_temp_files = get_env("ORIANE_CLEANUP_TEMP_FILES", self.cleanup_temp_files, lambda x: bool(int(x)))
         
         # Model settings
         self.model_name = get_env("MODEL_NAME", self.model_name)
@@ -150,7 +150,7 @@ class SDKConfig:
         self.model_batch_size = get_env("MODEL_BATCH_SIZE", self.model_batch_size, int)
         
         # Operational settings
-        self.test_mode = get_env("TEST_MODE", "0", lambda x: bool(int(x)))
+        self.test_mode = get_env("TEST_MODE", self.test_mode, lambda x: bool(int(x)))
     
     def validate(self) -> None:
         """Validate configuration settings"""

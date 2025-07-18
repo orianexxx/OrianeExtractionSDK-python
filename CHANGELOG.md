@@ -5,6 +5,22 @@ All notable changes to the OrianeExtractionSDK project will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2025-07-18
+
+### Added
+- Introduced smart GPU/CPU selection for more efficient processing
+- New configuration options in `.env.gpu_optimized` for GPU performance optimization
+- `gpu_performance_fixes_usage.md` guide added for better GPU performance fixes usage
+- Added detailed logging for video file information
+
+### Changed
+- Updated configuration keys to `ORIANE_` prefix for consistency
+- Optimized GPU scene detection with multiple strategy attempts
+- Enhanced CPU-only scene detection
+
+### Removed
+- Deprecated performance testing scripts and replaced with comprehensive test runner `run_tests.py`
+
 ## [Unreleased]
 
 ### Added

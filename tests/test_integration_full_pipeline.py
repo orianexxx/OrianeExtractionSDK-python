@@ -482,10 +482,10 @@ class TestSDKConfigurationScenarios:
             dedup_enabled=True,
             output_embeddings=True,
             frames_dir=temp_dir,
-            output_dir=temp_dir
+            tmp_dir=temp_dir
         )
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK(config=config)
             
             # This would be a real test if we had the processors implemented
@@ -502,10 +502,10 @@ class TestSDKConfigurationScenarios:
             batch_size=4,
             max_workers=1,
             frames_dir=temp_dir,
-            output_dir=temp_dir
+            tmp_dir=temp_dir
         )
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK(config=config)
             
             print(f"✅ Minimal pipeline configuration created successfully")
@@ -522,15 +522,13 @@ class TestSDKConfigurationScenarios:
             crop_enabled=True,
             dedup_enabled=True,
             output_embeddings=True,
-            max_frames_per_video=1000,
             frames_dir=temp_dir,
-            output_dir=temp_dir
+            tmp_dir=temp_dir
         )
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK(config=config)
             
             print(f"✅ High-performance configuration created successfully")
             print(f"   Batch size: {config.batch_size}")
             print(f"   Max workers: {config.max_workers}")
-            print(f"   Max frames per video: {config.max_frames_per_video}")

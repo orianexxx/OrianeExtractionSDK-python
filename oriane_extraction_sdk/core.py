@@ -59,6 +59,13 @@ class ProcessingResult:
     
     def save_embeddings(self, output_path: Path) -> None:
         """Save embeddings to JSON file"""
+        frame_paths = getattr(self, 'frames_paths', [])
+        embeddings = getattr(self, 'embeddings', None)
+        
+        # Handle case where embeddings is None
+        if embeddings is None:
+            embeddings = [None] * len(frame_paths)
+        
         output_data = {
             "video_path": str(self.video_path),
             "frames": [
@@ -66,16 +73,22 @@ class ProcessingResult:
                     "path": str(frame_path),
                     "embedding": embedding
                 }
-                for frame_path, embedding in zip(
-                    getattr(self, 'frames_paths', []), 
-                    getattr(self, 'embeddings', [])
-                )
+                for frame_path, embedding in zip(frame_paths, embeddings)
             ],
             "metadata": self.metadata
         }
         
         with open(output_path, 'w') as f:
             json.dump(output_data, f, indent=2)
+    
+    def __repr__(self) -> str:
+        """String representation of ProcessingResult"""
+        return (
+            f"ProcessingResult(video_path={self.video_path}, "
+            f"success={self.success}, "
+            f"frames_extracted={self.frames_extracted}, "
+            f"processing_time={self.processing_time})"
+        )
 
 
 class OrianeExtractionSDK:
@@ -145,12 +158,15 @@ class OrianeExtractionSDK:
             ProcessingResult with frames, embeddings, and metadata
         """
         video_path = Path(video_path)
-        if not video_path.exists():
-            raise VideoProcessingError(f"Video file not found: {video_path}")
-        
-        code = code or video_path.stem
         result = ProcessingResult(video_path)
         
+        # Check if video file exists
+        if not video_path.exists():
+            result.success = False
+            result.error = f"Video file not found: {video_path}"
+            return result
+        
+        code = code or video_path.stem
         t0 = time.perf_counter()
         
         try:

@@ -98,16 +98,16 @@ class TestSDKConfig:
     def test_config_from_env_variables(self):
         """Test loading configuration from environment variables."""
         env_vars = {
-            "VP_BATCH_SIZE": "16",
-            "VP_MAX_WORKERS": "8",
+            "ORIANE_BATCH_SIZE": "16",
+            "ORIANE_MAX_WORKERS": "8",
             "MODEL_NAME": "custom-model",
             "MODEL_DEVICE": "cpu",
-            "VP_ENABLE_CROP": "0",
-            "VP_ENABLE_DEDUP": "0",
-            "VP_SCENE_THRESH": "0.5",
-            "VP_MIN_FRAMES": "10",
-            "VP_CLEANUP_TEMP_FILES": "0",
-            "VP_OUTPUT_EMBEDDINGS": "0"
+            "ORIANE_ENABLE_CROP": "0",
+            "ORIANE_ENABLE_DEDUP": "0",
+            "ORIANE_SCENE_THRESH": "0.5",
+            "ORIANE_MIN_FRAMES": "10",
+            "ORIANE_CLEANUP_TEMP_FILES": "0",
+            "ORIANE_OUTPUT_EMBEDDINGS": "0"
         }
         
         with patch.dict(os.environ, env_vars):
@@ -299,10 +299,10 @@ class TestSDKConfigurationErrors:
         """Test handling of partial environment file."""
         # Create partial env file
         partial_env = temp_dir / "partial.env"
-        partial_env.write_text("VP_BATCH_SIZE=16\nMODEL_DEVICE=cpu")
+        partial_env.write_text("ORIANE_BATCH_SIZE=16\nMODEL_DEVICE=cpu")
         
         # Clear any environment variables that might interfere
-        env_vars_to_clear = [k for k in os.environ.keys() if k.startswith(('VP_', 'MODEL_'))]
+        env_vars_to_clear = [k for k in os.environ.keys() if k.startswith(('ORIANE_', 'MODEL_'))]
         
         # Save original values
         original_values = {k: os.environ.get(k) for k in env_vars_to_clear}
@@ -326,10 +326,10 @@ class TestSDKConfigurationErrors:
     def test_invalid_env_values(self):
         """Test handling of invalid environment values."""
         env_vars = {
-            "VP_BATCH_SIZE": "invalid_number",
-            "VP_MAX_WORKERS": "not_a_number",
-            "VP_ENABLE_CROP": "maybe",
-            "VP_SCENE_THRESH": "definitely_not_a_float"
+            "ORIANE_BATCH_SIZE": "invalid_number",
+            "ORIANE_MAX_WORKERS": "not_a_number",
+            "ORIANE_ENABLE_CROP": "maybe",
+            "ORIANE_SCENE_THRESH": "definitely_not_a_float"
         }
         
         with patch.dict(os.environ, env_vars):
@@ -337,7 +337,7 @@ class TestSDKConfigurationErrors:
             config = SDKConfig.from_env()
             assert config.batch_size == 8  # Default
             assert config.max_workers == 4  # Default
-            assert config.crop_enabled == "1"  # Default string value for invalid bool
+            assert config.crop_enabled == True  # Default boolean value for invalid bool
             assert config.scene_thresh == 0.3  # Default
     
     def test_config_validation_edge_cases(self):

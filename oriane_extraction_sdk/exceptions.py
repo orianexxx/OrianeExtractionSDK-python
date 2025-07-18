@@ -24,3 +24,15 @@ class ConfigurationError(OrianeExtractionError):
     """Raised when configuration is invalid or missing"""
     def __init__(self, message: str):
         super().__init__(message)
+
+
+class StorageError(OrianeExtractionError):
+    """Raised when storage operations fail"""
+    def __init__(self, message: str):
+        super().__init__(message)
+
+
+class ProcessorError(OrianeExtractionError):
+    """Raised when processor operations fail"""
+    def __init__(self, message: str):
+        super().__init__(message)

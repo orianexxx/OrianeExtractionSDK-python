@@ -123,12 +123,22 @@ class BorderCropProcessor:
             if len(parts) == 4:
                 w, h, x, y = map(int, parts)
                 
-                # Apply safe margin
+                # Validate crop dimensions
+                if w <= 0 or h <= 0:
+                    logger.warning(f"[crop] Invalid crop dimensions for {video_path.name}: w={w}, h={h}")
+                    return None
+                
+                # Apply safe margin but ensure dimensions remain valid
                 margin = self.config.crop_safe_margin
                 x = max(0, x - margin)
                 y = max(0, y - margin)
                 w = w + 2 * margin
                 h = h + 2 * margin
+                
+                # Final validation
+                if w <= 0 or h <= 0:
+                    logger.warning(f"[crop] Invalid crop dimensions after margin for {video_path.name}: w={w}, h={h}")
+                    return None
                 
                 return (x, y, w, h)
             

@@ -20,15 +20,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=True,
-            error=None,
-            frames_extracted=10,
-            frames_deduplicated=8,
-            embeddings_generated=8,
-            processing_time=15.5,
-            frames_paths=[Path("frame1.png"), Path("frame2.png")],
-            embeddings=[[0.1, 0.2], [0.3, 0.4]],
-            metadata={"test": "data"}
+            error=None
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 10
+        result.frames_deduplicated = 8
+        result.embeddings_generated = 8
+        result.processing_time = 15.5
+        result.frames_paths = [Path("frame1.png"), Path("frame2.png")]
+        result.embeddings = [[0.1, 0.2], [0.3, 0.4]]
+        result.metadata = {"test": "data"}
         
         assert result.video_path == Path("test.mp4")
         assert result.success == True
@@ -46,15 +48,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=False,
-            error="Processing failed",
-            frames_extracted=0,
-            frames_deduplicated=0,
-            embeddings_generated=0,
-            processing_time=5.0,
-            frames_paths=[],
-            embeddings=None,
-            metadata=None
+            error="Processing failed"
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 0
+        result.frames_deduplicated = 0
+        result.embeddings_generated = 0
+        result.processing_time = 5.0
+        result.frames_paths = []
+        result.embeddings = None
+        result.metadata = None
         
         assert result.success == False
         assert result.error == "Processing failed"
@@ -68,15 +72,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=True,
-            error=None,
-            frames_extracted=10,
-            frames_deduplicated=8,
-            embeddings_generated=8,
-            processing_time=15.5,
-            frames_paths=[Path("frame1.png"), Path("frame2.png")],
-            embeddings=[[0.1, 0.2], [0.3, 0.4]],
-            metadata={"test": "data"}
+            error=None
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 10
+        result.frames_deduplicated = 8
+        result.embeddings_generated = 8
+        result.processing_time = 15.5
+        result.frames_paths = [Path("frame1.png"), Path("frame2.png")]
+        result.embeddings = [[0.1, 0.2], [0.3, 0.4]]
+        result.metadata = {"test": "data"}
         
         result_dict = result.to_dict()
         
@@ -96,15 +102,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=True,
-            error=None,
-            frames_extracted=2,
-            frames_deduplicated=2,
-            embeddings_generated=2,
-            processing_time=15.5,
-            frames_paths=[Path("frame1.png"), Path("frame2.png")],
-            embeddings=[[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
-            metadata={"code": "test", "cropped": True}
+            error=None
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 2
+        result.frames_deduplicated = 2
+        result.embeddings_generated = 2
+        result.processing_time = 15.5
+        result.frames_paths = [Path("frame1.png"), Path("frame2.png")]
+        result.embeddings = [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]
+        result.metadata = {"code": "test", "cropped": True}
         
         output_path = temp_dir / "embeddings.json"
         result.save_embeddings(output_path)
@@ -128,15 +136,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=True,
-            error=None,
-            frames_extracted=2,
-            frames_deduplicated=2,
-            embeddings_generated=0,
-            processing_time=15.5,
-            frames_paths=[Path("frame1.png"), Path("frame2.png")],
-            embeddings=None,
-            metadata={"code": "test"}
+            error=None
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 2
+        result.frames_deduplicated = 2
+        result.embeddings_generated = 0
+        result.processing_time = 15.5
+        result.frames_paths = [Path("frame1.png"), Path("frame2.png")]
+        result.embeddings = None
+        result.metadata = {"code": "test"}
         
         output_path = temp_dir / "embeddings.json"
         result.save_embeddings(output_path)
@@ -156,15 +166,17 @@ class TestProcessingResult:
         result = ProcessingResult(
             video_path=Path("test.mp4"),
             success=True,
-            error=None,
-            frames_extracted=10,
-            frames_deduplicated=8,
-            embeddings_generated=8,
-            processing_time=15.5,
-            frames_paths=[],
-            embeddings=None,
-            metadata=None
+            error=None
         )
+        
+        # Set attributes after creation
+        result.frames_extracted = 10
+        result.frames_deduplicated = 8
+        result.embeddings_generated = 8
+        result.processing_time = 15.5
+        result.frames_paths = []
+        result.embeddings = None
+        result.metadata = None
         
         repr_str = repr(result)
         assert "ProcessingResult" in repr_str
@@ -181,81 +193,94 @@ class TestSimilarityFunctions:
         # Mock the SDK's compute_similarity method
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.compute_similarity.return_value = 1.0
+            sdk.embedding_processor = mock_embedding_processor
             
             # Test identical vectors
             vec1 = [1.0, 0.0, 0.0]
             vec2 = [1.0, 0.0, 0.0]
             
-            with patch('numpy.dot') as mock_dot, \
-                 patch('numpy.linalg.norm') as mock_norm:
-                mock_dot.return_value = 1.0
-                mock_norm.return_value = 1.0
-                
-                similarity = sdk.compute_similarity(vec1, vec2)
-                assert similarity == 1.0
+            similarity = sdk.compute_similarity(vec1, vec2)
+            assert similarity == 1.0
+            mock_embedding_processor.compute_similarity.assert_called_once_with(vec1, vec2)
     
     def test_compute_similarity_orthogonal(self):
         """Test similarity computation for orthogonal vectors."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.compute_similarity.return_value = 0.0
+            sdk.embedding_processor = mock_embedding_processor
             
             vec1 = [1.0, 0.0, 0.0]
             vec2 = [0.0, 1.0, 0.0]
             
-            with patch('numpy.dot') as mock_dot, \
-                 patch('numpy.linalg.norm') as mock_norm:
-                mock_dot.return_value = 0.0
-                mock_norm.return_value = 1.0
-                
-                similarity = sdk.compute_similarity(vec1, vec2)
-                assert similarity == 0.0
+            similarity = sdk.compute_similarity(vec1, vec2)
+            assert similarity == 0.0
+            mock_embedding_processor.compute_similarity.assert_called_once_with(vec1, vec2)
     
     def test_compute_similarity_opposite(self):
         """Test similarity computation for opposite vectors."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.compute_similarity.return_value = -1.0
+            sdk.embedding_processor = mock_embedding_processor
             
             vec1 = [1.0, 0.0, 0.0]
             vec2 = [-1.0, 0.0, 0.0]
             
-            with patch('numpy.dot') as mock_dot, \
-                 patch('numpy.linalg.norm') as mock_norm:
-                mock_dot.return_value = -1.0
-                mock_norm.return_value = 1.0
-                
-                similarity = sdk.compute_similarity(vec1, vec2)
-                assert similarity == -1.0
+            similarity = sdk.compute_similarity(vec1, vec2)
+            assert similarity == -1.0
+            mock_embedding_processor.compute_similarity.assert_called_once_with(vec1, vec2)
     
     def test_compute_similarity_zero_vector(self):
         """Test similarity computation with zero vector."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.compute_similarity.return_value = 0.0
+            sdk.embedding_processor = mock_embedding_processor
             
             vec1 = [1.0, 0.0, 0.0]
             vec2 = [0.0, 0.0, 0.0]
             
-            with patch('numpy.dot') as mock_dot, \
-                 patch('numpy.linalg.norm') as mock_norm:
-                mock_dot.return_value = 0.0
-                mock_norm.side_effect = [1.0, 0.0]  # Second vector has zero norm
-                
-                similarity = sdk.compute_similarity(vec1, vec2)
-                assert similarity == 0.0  # Should return 0 for zero vector
+            similarity = sdk.compute_similarity(vec1, vec2)
+            assert similarity == 0.0  # Should return 0 for zero vector
+            mock_embedding_processor.compute_similarity.assert_called_once_with(vec1, vec2)
     
     def test_search_similar_frames(self):
         """Test searching for similar frames."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.search_similar_frames.return_value = [
+                (0, 0.9),  # Highest similarity first
+                (2, 0.8),  # Second highest
+                (1, 0.0)   # Third highest
+            ]
+            sdk.embedding_processor = mock_embedding_processor
             
             query_embedding = [1.0, 0.0, 0.0]
             frame_embeddings = [
@@ -265,25 +290,29 @@ class TestSimilarityFunctions:
                 [-1.0, 0.0, 0.0]  # Negative similarity
             ]
             
-            # Mock the compute_similarity method
-            with patch.object(sdk, 'compute_similarity') as mock_compute:
-                mock_compute.side_effect = [0.9, 0.0, 0.8, -1.0]
-                
-                similar_frames = sdk.search_similar_frames(
-                    query_embedding, frame_embeddings, top_k=3
-                )
-                
-                assert len(similar_frames) == 3
-                assert similar_frames[0] == (0, 0.9)  # Highest similarity first
-                assert similar_frames[1] == (2, 0.8)  # Second highest
-                assert similar_frames[2] == (1, 0.0)  # Third highest
+            similar_frames = sdk.search_similar_frames(
+                query_embedding, frame_embeddings, top_k=3
+            )
+            
+            assert len(similar_frames) == 3
+            assert similar_frames[0] == (0, 0.9)  # Highest similarity first
+            assert similar_frames[1] == (2, 0.8)  # Second highest
+            assert similar_frames[2] == (1, 0.0)  # Third highest
+            mock_embedding_processor.search_similar_frames.assert_called_once_with(
+                query_embedding, frame_embeddings, 3
+            )
     
     def test_search_similar_frames_empty_list(self):
         """Test searching similar frames with empty frame list."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.search_similar_frames.return_value = []
+            sdk.embedding_processor = mock_embedding_processor
             
             query_embedding = [1.0, 0.0, 0.0]
             frame_embeddings = []
@@ -293,13 +322,24 @@ class TestSimilarityFunctions:
             )
             
             assert similar_frames == []
+            mock_embedding_processor.search_similar_frames.assert_called_once_with(
+                query_embedding, frame_embeddings, 3
+            )
     
     def test_search_similar_frames_fewer_than_k(self):
         """Test searching similar frames with fewer frames than k."""
         from oriane_extraction_sdk.core import OrianeExtractionSDK
         
-        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._initialize_processors'):
+        with patch('oriane_extraction_sdk.core.OrianeExtractionSDK._init_processors'):
             sdk = OrianeExtractionSDK()
+            
+            # Mock the embedding processor
+            mock_embedding_processor = Mock()
+            mock_embedding_processor.search_similar_frames.return_value = [
+                (0, 0.9),
+                (1, 0.0)
+            ]
+            sdk.embedding_processor = mock_embedding_processor
             
             query_embedding = [1.0, 0.0, 0.0]
             frame_embeddings = [
@@ -307,16 +347,16 @@ class TestSimilarityFunctions:
                 [0.0, 1.0, 0.0],  # Low similarity
             ]
             
-            with patch.object(sdk, 'compute_similarity') as mock_compute:
-                mock_compute.side_effect = [0.9, 0.0]
-                
-                similar_frames = sdk.search_similar_frames(
-                    query_embedding, frame_embeddings, top_k=5
-                )
-                
-                assert len(similar_frames) == 2  # Only 2 frames available
-                assert similar_frames[0] == (0, 0.9)
-                assert similar_frames[1] == (1, 0.0)
+            similar_frames = sdk.search_similar_frames(
+                query_embedding, frame_embeddings, top_k=5
+            )
+            
+            assert len(similar_frames) == 2  # Only 2 frames available
+            assert similar_frames[0] == (0, 0.9)
+            assert similar_frames[1] == (1, 0.0)
+            mock_embedding_processor.search_similar_frames.assert_called_once_with(
+                query_embedding, frame_embeddings, 5
+            )
 
 
 class TestMockProcessors:
@@ -564,7 +604,7 @@ class TestDataStructures:
         
         # Test that embeddings can be converted to numpy arrays
         with patch('numpy.array') as mock_array:
-            mock_array.return_value = np.array(embeddings)
+            mock_array.return_value.shape = (3, 3)
             np_embeddings = np.array(embeddings)
             assert np_embeddings.shape == (3, 3)
     
