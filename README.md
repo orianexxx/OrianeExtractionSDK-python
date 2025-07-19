@@ -6,10 +6,10 @@
 
 The OrianeExtractionSDK is a comprehensive Python SDK designed for GPU-accelerated video processing. It provides a complete pipeline for:
 
-- ✂️ **GPU-accelerated border cropping**
+- ✂️ **GPU-accelerated border cropping** using FFMPEG and CUDA
 - 🎬 **CPU/GPU Scene frame extraction** using FFmpeg (CPU for short videos, GPU for long videos)
 - 🔍 **Frame deduplication** using perceptual hashing
-- 🧠 **GPU Embedding inference** with CLIP models
+- 🧠 **GPU Embedding inference** with CLIP models (Jina CLIP v2 supported)
 - 🏠 **Local processing only** with no external dependencies
 
 ## Features
