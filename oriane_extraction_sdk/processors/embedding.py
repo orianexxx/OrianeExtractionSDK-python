@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 from PIL import Image
 import logging
+import warnings
+from contextlib import contextmanager
 
 from ..config import SDKConfig
 from ..exceptions import EmbeddingError
@@ -68,7 +70,8 @@ class EmbeddingProcessor:
             
             self.processor = AutoProcessor.from_pretrained(
                 self.config.model_name,
-                trust_remote_code=True
+                trust_remote_code=True,
+                use_fast=True
             )
             
             self.model.eval()
