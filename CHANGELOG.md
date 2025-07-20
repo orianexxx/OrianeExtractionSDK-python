@@ -5,6 +5,28 @@ All notable changes to the OrianeExtractionSDK project will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2025-07-20
+
+### Added
+- Enhanced pipeline logging with emoji support and better formatting
+- Stage-based logging with performance indicators (⚡🔄🐌🚨)
+- Progress bars with emoji visual indicators
+- Specialized logging methods for GPU/CPU operations, file operations, model operations, and batch processing
+- Color-coded console output with timestamps
+- Performance-aware duration formatting
+
+### Changed
+- Completely redesigned logging system in `utils.py` for better readability and debugging
+- Updated core pipeline logging to use stage-based approach with timing information
+- Enhanced log messages with contextual information and visual indicators
+- Improved pipeline visibility with detailed stage tracking
+
+### Technical Details
+- Added `ProcessingStage` enum for standardized pipeline stage tracking
+- Implemented `PipelineLogger` class with specialized logging methods
+- Created `ColoredFormatter` for terminal color support
+- Enhanced existing utility functions with better formatting
+
 ## [1.1.0] - 2025-07-18
 
 ### Added

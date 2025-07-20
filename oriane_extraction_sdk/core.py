@@ -24,7 +24,7 @@ from .processors import (
     EmbeddingProcessor
 )
 from .processors.embedding_mock import MockEmbeddingProcessor
-from .utils import setup_logging, profile_operation
+from .utils import setup_logging, profile_operation, ProcessingStage, get_file_size
 
 # Frame filename pattern
 _FRAME_RE = re.compile(r"^(?P<idx>\d+)_(?P<sec>\d+\.\d+)\.png$")
@@ -125,7 +125,7 @@ class OrianeExtractionSDK:
         # Initialize processors
         self._init_processors()
         
-        self.logger.info(f"OrianeExtractionSDK initialized with config: {self.config.to_dict()}")
+        self.logger.stage_complete(ProcessingStage.INIT, 0.1, "SDK ready", components=4)
     
     def _init_processors(self) -> None:
         """Initialize processing components"""
@@ -170,32 +170,26 @@ class OrianeExtractionSDK:
         t0 = time.perf_counter()
         
         try:
-            self.logger.info(f"[SDK] ▶ Processing video: {video_path.name}")
-            
-            # Track progress through pipeline stages
-            total_steps = 4
-            current_step = 0
-            
-            def log_step(step_name: str, step_num: int, status: str = "🔄", details: str = ""):
-                progress_pct = (step_num / total_steps) * 100
-                details_str = f" | {details}" if details else ""
-                step_emojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣"]
-                step_emoji = step_emojis[step_num - 1] if step_num <= len(step_emojis) else "🔢"
-                self.logger.info(f"{step_emoji} {status} {step_name} ({progress_pct:.0f}%){details_str}")
+            # Initialize processing with improved logging
+            file_size = get_file_size(video_path)
+            self.logger.stage_start(ProcessingStage.VIDEO_LOAD, video_path.name, 
+                                  size=f"{file_size / (1024*1024):.1f}MB")
             
             # Phase 1: Border cropping (optional)
-            current_step += 1
             if self.config.crop_enabled:
-                log_step("border cropping", current_step, "🔄")
+                crop_start = time.perf_counter()
+                self.logger.stage_start(ProcessingStage.BORDER_CROP, "analyzing video borders")
                 work_video = self.border_crop_processor.crop_video(video_path)
-                log_step("border cropping", current_step, "✅")
+                crop_duration = time.perf_counter() - crop_start
+                self.logger.stage_complete(ProcessingStage.BORDER_CROP, crop_duration, 
+                                         "borders processed", output=work_video.name)
             else:
-                log_step("border cropping", current_step, "⏭️", "disabled")
+                self.logger.info("✂️ [BORDER_CROP] Skipped - disabled in configuration")
                 work_video = video_path
             
             # Phase 2: Scene frame extraction
-            current_step += 1
-            log_step("scene extraction", current_step, "🔄")
+            extract_start = time.perf_counter()
+            self.logger.stage_start(ProcessingStage.SCENE_EXTRACT, "detecting scene changes")
             frame_dir = output_dir or (self.config.frames_dir / code)
             frames = self.scene_frame_processor.extract_frames(work_video, frame_dir)
             
