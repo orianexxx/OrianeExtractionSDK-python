@@ -174,6 +174,10 @@ class PipelineLogger:
         """Critical level logging"""
         self.logger.critical(message)
     
+    def exception(self, message: str):
+        """Exception level logging with traceback"""
+        self.logger.exception(message)
+    
     def _get_performance_emoji(self, duration: float, stage: ProcessingStage) -> str:
         """Get performance emoji based on duration and stage"""
         # Define expected durations for different stages (in seconds)

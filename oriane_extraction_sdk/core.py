@@ -23,7 +23,6 @@ from .processors import (
     DeduplicationProcessor,
     EmbeddingProcessor
 )
-from .processors.embedding_mock import MockEmbeddingProcessor
 from .utils import setup_logging, profile_operation, ProcessingStage, get_file_size
 
 # Frame filename pattern
@@ -133,11 +132,8 @@ class OrianeExtractionSDK:
         self.scene_frame_processor = SceneFrameProcessor(self.config)
         self.deduplication_processor = DeduplicationProcessor(self.config)
         
-        # Use mock processor in test mode
-        if self.config.test_mode:
-            self.embedding_processor = MockEmbeddingProcessor(self.config)
-        else:
-            self.embedding_processor = EmbeddingProcessor(self.config)
+        # Initialize real embedding processor
+        self.embedding_processor = EmbeddingProcessor(self.config)
     
     @profile_operation
     def process_video(
@@ -199,17 +195,21 @@ class OrianeExtractionSDK:
                 return result
             
             result.frames_extracted = len(frames)
-            log_step("scene extraction", current_step, "✅", f"{len(frames)} frames")
+            extract_duration = time.perf_counter() - extract_start
+            self.logger.stage_complete(ProcessingStage.SCENE_EXTRACT, extract_duration, 
+                                     "scene extraction", frames=len(frames))
             
             # Phase 3: Frame deduplication (optional)
-            current_step += 1
             if self.config.dedup_enabled:
-                log_step("frame deduplication", current_step, "🔄", f"{len(frames)} frames")
+                dedup_start = time.perf_counter()
+                self.logger.stage_start(ProcessingStage.DEDUPLICATION, "removing duplicates")
                 frames = self.deduplication_processor.remove_duplicates(frames)
                 result.frames_deduplicated = len(frames)
-                log_step("frame deduplication", current_step, "✅", f"{len(frames)} frames kept")
+                dedup_duration = time.perf_counter() - dedup_start
+                self.logger.stage_complete(ProcessingStage.DEDUPLICATION, dedup_duration, 
+                                         "deduplication", kept=len(frames))
             else:
-                log_step("frame deduplication", current_step, "⏭️", "disabled")
+                self.logger.info("🔍 [DEDUPLICATION] Skipped - disabled in configuration")
                 result.frames_deduplicated = len(frames)
             
             if not frames:
@@ -220,15 +220,17 @@ class OrianeExtractionSDK:
             result.frames_paths = frames
             
             # Phase 4: Embedding inference (optional)
-            current_step += 1
             if self.config.output_embeddings:
-                log_step("embedding inference", current_step, "🔄", f"{len(frames)} frames")
+                embed_start = time.perf_counter()
+                self.logger.stage_start(ProcessingStage.EMBEDDING, "generating embeddings")
                 vectors = self._encode_frames_in_batches(frames)
                 result.embeddings_generated = len(vectors)
                 result.embeddings = vectors
-                log_step("embedding inference", current_step, "✅", f"{len(vectors)} vectors")
+                embed_duration = time.perf_counter() - embed_start
+                self.logger.stage_complete(ProcessingStage.EMBEDDING, embed_duration, 
+                                         "embedding", vectors=len(vectors))
             else:
-                log_step("embedding inference", current_step, "⏭️", "disabled")
+                self.logger.info("🧠 [EMBEDDING] Skipped - disabled in configuration")
             
             result.processing_time = time.perf_counter() - t0
             result.metadata = {

@@ -21,7 +21,6 @@ from .processors import (
     DeduplicationProcessor,
     EmbeddingProcessor
 )
-from .processors.embedding_mock import MockEmbeddingProcessor
 from .utils import setup_logging, profile_operation
 from .core import ProcessingResult  # Import from existing sync core
 
@@ -70,7 +69,7 @@ class AsyncOrianeExtractionSDK:
         self.border_crop_processor = BorderCropProcessor(self.config)
         self.scene_frame_processor = SceneFrameProcessor(self.config)
         self.deduplication_processor = DeduplicationProcessor(self.config)
-        self.embedding_processor: Optional[Union[EmbeddingProcessor, MockEmbeddingProcessor]] = None
+        self.embedding_processor: Optional[EmbeddingProcessor] = None
         
         # Threading for background model loading
         self._model_load_thread: Optional[threading.Thread] = None
@@ -134,19 +133,11 @@ class AsyncOrianeExtractionSDK:
             self._model_load_future = self._executor.submit(self._load_embedding_model)
             self.logger.info("🔄 Started background model loading")
     
-    def _load_embedding_model(self) -> Union[EmbeddingProcessor, MockEmbeddingProcessor]:
+    def _load_embedding_model(self) -> EmbeddingProcessor:
         """Load the embedding model in background thread"""
         try:
             self.status = SDKStatus.LOADING_MODEL
             self.model_load_progress = 0.1
-            
-            # Use mock processor in test mode
-            if self.config.test_mode:
-                self.logger.info("🎭 Loading mock embedding processor for testing")
-                self.model_load_progress = 0.5
-                processor = MockEmbeddingProcessor(self.config)
-                self.model_load_progress = 1.0
-                return processor
             
             # Load real embedding processor
             self.logger.info(f"🔄 Loading embedding model: {self.config.model_name}")
@@ -447,6 +438,64 @@ class AsyncOrianeExtractionSDK:
         return self.embedding_processor.search_similar_frames(
             query_embedding, frame_embeddings, top_k
         )
+    
+    def crop_video(self, video_path: Union[str, Path], output_path: Optional[Path] = None) -> Path:
+        """
+        Crop borders from a video
+        
+        Args:
+            video_path: Path to input video
+            output_path: Path for output video (optional)
+            
+        Returns:
+            Path to cropped video
+        """
+        self._ensure_ready()
+        
+        video_path = Path(video_path)
+        if not video_path.exists():
+            raise VideoProcessingError(f"Video file not found: {video_path}")
+        
+        return self.border_crop_processor.crop_video(video_path, output_path)
+    
+    def extract_frames_only(
+        self,
+        video_path: Union[str, Path],
+        output_dir: Optional[Path] = None,
+        min_frames: Optional[int] = None
+    ) -> List[Path]:
+        """
+        Extract frames from a video without processing embeddings
+        
+        Args:
+            video_path: Path to the video file
+            output_dir: Output directory for frames
+            min_frames: Minimum number of frames to extract
+            
+        Returns:
+            List of extracted frame paths
+        """
+        self._ensure_ready()
+        
+        video_path = Path(video_path)
+        if not video_path.exists():
+            raise VideoProcessingError(f"Video file not found: {video_path}")
+        
+        # Optional border cropping
+        if self.config.crop_enabled:
+            work_video = self.border_crop_processor.crop_video(video_path)
+        else:
+            work_video = video_path
+        
+        # Extract frames
+        frame_dir = output_dir or (self.config.frames_dir / video_path.stem)
+        frames = self.scene_frame_processor.extract_frames(work_video, frame_dir, min_frames)
+        
+        # Optional deduplication
+        if self.config.dedup_enabled:
+            frames = self.deduplication_processor.remove_duplicates(frames)
+        
+        return frames
     
     def get_config(self) -> SDKConfig:
         """Get the current configuration"""
