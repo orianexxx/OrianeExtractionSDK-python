@@ -103,17 +103,23 @@ class OrianeExtractionSDK:
     All operations work with local files and return local results.
     """
     
-    def __init__(self, config: Optional[SDKConfig] = None, env_file: Optional[str] = None):
+    def __init__(
+        self, 
+        config: Optional[SDKConfig] = None, 
+        env_file: Optional[str] = None, 
+        create_default_env: bool = True
+    ):
         """
         Initialize the SDK
         
         Args:
             config: SDK configuration instance. If None, loads from environment
             env_file: Path to .env file for configuration
+            create_default_env: If True, creates a default .env file if none exists
         """
         # Load configuration
         if config is None:
-            config = SDKConfig.from_env(env_file)
+            config = SDKConfig.from_env(env_file, create_default=create_default_env)
         
         self.config = config
         self.config.validate()

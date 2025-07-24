@@ -86,7 +86,7 @@ class TestSDKConfig:
     
     def test_config_from_env_file(self, env_file):
         """Test loading configuration from environment file."""
-        config = SDKConfig.from_env(str(env_file))
+        config = SDKConfig.from_env(str(env_file), create_default=False)
         
         assert config.batch_size == 8
         assert config.max_workers == 4
@@ -111,7 +111,7 @@ class TestSDKConfig:
         }
         
         with patch.dict(os.environ, env_vars):
-            config = SDKConfig.from_env()
+            config = SDKConfig.from_env(create_default=False)
             
             assert config.batch_size == 16
             assert config.max_workers == 8
@@ -123,6 +123,99 @@ class TestSDKConfig:
             assert config.min_frames == 10
             assert config.cleanup_temp_files == False
             assert config.output_embeddings == False
+    
+    def test_auto_env_file_creation(self, temp_dir):
+        """Test automatic .env file creation when none exists."""
+        # Change to temporary directory
+        import os
+        original_cwd = os.getcwd()
+        
+        try:
+            os.chdir(str(temp_dir))
+            
+            # Ensure no .env file exists
+            env_path = Path(".env")
+            assert not env_path.exists()
+            
+            # Create config with auto .env creation
+            config = SDKConfig.from_env(create_default=True)
+            
+            # Check that .env file was created
+            assert env_path.exists()
+            
+            # Check that it contains expected content
+            with open(env_path, 'r') as f:
+                content = f.read()
+                assert "OrianeExtractionSDK Configuration" in content
+                assert "ORIANE_BATCH_SIZE=8" in content
+                assert "ORIANE_MAX_WORKERS=4" in content
+                assert "MODEL_NAME=jinaai/jina-clip-v2" in content
+                assert "MODEL_DEVICE=cuda" in content
+            
+            # Configuration should have default values
+            assert config.batch_size == 8
+            assert config.max_workers == 4
+            assert config.model_name == "jinaai/jina-clip-v2"
+            assert config.model_device == "cuda"
+            
+        finally:
+            os.chdir(original_cwd)
+    
+    def test_no_auto_env_file_creation(self, temp_dir):
+        """Test that .env file is not created when create_default=False."""
+        import os
+        original_cwd = os.getcwd()
+        
+        try:
+            os.chdir(str(temp_dir))
+            
+            # Ensure no .env file exists
+            env_path = Path(".env")
+            assert not env_path.exists()
+            
+            # Create config without auto .env creation
+            config = SDKConfig.from_env(create_default=False)
+            
+            # Check that .env file was NOT created
+            assert not env_path.exists()
+            
+            # Configuration should still have default values
+            assert config.batch_size == 8
+            assert config.max_workers == 4
+            assert config.model_name == "jinaai/jina-clip-v2"
+            assert config.model_device == "cuda"
+            
+        finally:
+            os.chdir(original_cwd)
+    
+    def test_existing_env_file_not_overwritten(self, temp_dir):
+        """Test that existing .env file is not overwritten."""
+        import os
+        original_cwd = os.getcwd()
+        
+        try:
+            os.chdir(str(temp_dir))
+            
+            # Create existing .env file with custom content
+            env_path = Path(".env")
+            custom_content = "# Custom existing file\nORIANE_BATCH_SIZE=32\nMODEL_DEVICE=cpu\n"
+            with open(env_path, 'w') as f:
+                f.write(custom_content)
+            
+            # Create config with auto .env creation (should not overwrite)
+            config = SDKConfig.from_env(create_default=True)
+            
+            # Check that .env file still has original content
+            with open(env_path, 'r') as f:
+                content = f.read()
+                assert content == custom_content
+            
+            # Configuration should use values from existing file
+            assert config.batch_size == 32
+            assert config.model_device == "cpu"
+            
+        finally:
+            os.chdir(original_cwd)
     
     def test_config_direct_assignment(self):
         """Test direct assignment to configuration attributes."""

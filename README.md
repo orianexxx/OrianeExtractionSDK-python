@@ -48,9 +48,8 @@ cd OrianeExtractionSDK-python
 # Run the setup script
 ./scripts/setup.sh
 
-# Configure your environment
-cp .env.example .env
-# Edit .env with your settings
+# The SDK will automatically create a .env file with defaults on first use
+# No manual configuration required!
 ```
 
 ### Manual Installation
@@ -70,7 +69,7 @@ pip install -e .
 ```python
 from oriane_extraction_sdk import OrianeExtractionSDK
 
-# Initialize SDK
+# Initialize SDK (automatically creates .env file with defaults)
 sdk = OrianeExtractionSDK()
 
 # Process a single video
@@ -83,6 +82,17 @@ if result.success:
 else:
     print(f"Error: {result.error}")
 ```
+
+### Automatic Configuration
+
+The SDK automatically creates a comprehensive `.env` file with sensible defaults on first initialization. This file includes:
+
+- ⚙️ **Video processing settings** (batch size, workers, crop/dedup options)
+- 🎯 **Model configuration** (device selection, model name)
+- 📁 **Directory settings** (output paths, temporary files)
+- 🔧 **Advanced options** (GPU thresholds, scene detection parameters)
+
+**No manual configuration required** - just initialize and start processing!
 
 ## Configuration
 
@@ -368,6 +378,9 @@ For issues and questions:
 
 **OrianeExtractionSDK** - Powering GPU-accelerated video processing pipelines
 
-_Author: Alex Colls_
 _Contact: alex@oriane.xyz_
 _Repository: https://github.com/Orianexyz/OrianeExtractionSDK-python_
+
+## Contributors
+
+Contributors: Alex Colls
