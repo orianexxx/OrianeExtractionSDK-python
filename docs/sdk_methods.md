@@ -19,19 +19,20 @@ This document provides comprehensive documentation for all methods available in 
 
 ## Initialization Methods
 
-### `__init__(config=None, env_file=None)`
+### `__init__(config=None, env_file=None, create_default_env=True)`
 
 **Purpose**: Initialize the SDK with configuration parameters.
 
 **Parameters**:
 - `config` (Optional[SDKConfig]): SDK configuration instance. If None, loads from environment
 - `env_file` (Optional[str]): Path to .env file for configuration
+- `create_default_env` (bool): If True, creates a default .env file if none exists
 
 **Returns**: None
 
 **Example**:
 ```python
-# Default initialization (loads from environment)
+# Default initialization (loads from environment, creates .env if needed)
 sdk = OrianeExtractionSDK()
 
 # With custom configuration
@@ -40,6 +41,9 @@ sdk = OrianeExtractionSDK(config=config)
 
 # With environment file
 sdk = OrianeExtractionSDK(env_file=".env.production")
+
+# Without automatic .env creation
+sdk = OrianeExtractionSDK(create_default_env=False)
 ```
 
 **Internal Process**:

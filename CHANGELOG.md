@@ -5,6 +5,27 @@ All notable changes to the OrianeExtractionSDK project will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2025-07-24
+
+### Added
+- Automatic `.env` file creation with comprehensive default configuration
+- New `create_default_env` parameter in SDK initialization methods
+- Enhanced `SDKConfig.from_env()` method with automatic environment file generation
+- Comprehensive example script demonstrating automatic `.env` file creation functionality
+- Detailed configuration file with all available settings and documentation
+
+### Changed
+- SDK initialization now automatically creates `.env` file if none exists (can be disabled)
+- Enhanced configuration loading with better default value handling
+- Updated method signatures in both sync and async SDK classes
+- Improved configuration documentation in generated `.env` files
+
+### Technical Details
+- Added `_create_default_env_file()` method to `SDKConfig` class
+- Updated unit tests to cover automatic `.env` file creation scenarios
+- Enhanced SDK method documentation with new initialization parameters
+- Added comprehensive example script in `examples/auto_env_demo.py`
+
 ## [1.2.0] - 2025-07-20
 
 ### Added

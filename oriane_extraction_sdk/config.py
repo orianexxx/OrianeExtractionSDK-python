@@ -68,21 +68,37 @@ class SDKConfig:
     test_mode: bool = False
     
     @classmethod
-    def from_env(cls, env_file: Optional[str] = None) -> "SDKConfig":
-        """Create configuration from environment variables and .env file"""
+    def from_env(cls, env_file: Optional[str] = None, create_default: bool = True) -> "SDKConfig":
+        """Create configuration from environment variables and .env file
+        
+        Args:
+            env_file: Path to specific .env file to load
+            create_default: If True, creates a default .env file if none exists
+        """
         
         # Load .env file if specified or found
+        env_file_loaded = False
         if env_file:
             if not os.path.exists(env_file):
                 raise ConfigurationError(f"Environment file not found: {env_file}")
             load_dotenv(env_file)
+            env_file_loaded = True
         else:
             # Try to load from common locations
             env_paths = [".env", "/app/.env", "/app/pipeline/.env"]
             for env_path in env_paths:
                 if os.path.exists(env_path):
                     load_dotenv(env_path)
+                    env_file_loaded = True
                     break
+        
+        # Create default .env file if none exists and create_default is True
+        if not env_file_loaded and create_default:
+            cls._create_default_env_file()
+            # Load the newly created .env file
+            if os.path.exists(".env"):
+                load_dotenv(".env")
+                env_file_loaded = True
         
         # Create config from environment variables
         config = cls()
@@ -91,6 +107,172 @@ class SDKConfig:
         config._update_from_env()
         
         return config
+    
+    @classmethod
+    def _create_default_env_file(cls, env_path: str = ".env") -> None:
+        """Create a default .env file with all configuration options"""
+        
+        # Create a default config instance to get default values
+        default_config = cls()
+        
+        env_content = '''# OrianeExtractionSDK Configuration
+# This file was automatically generated with default values
+# Modify these values according to your needs
+
+# =============================================================================
+# DIRECTORY SETTINGS
+# =============================================================================
+ORIANE_TMP_DIR={tmp_dir}
+ORIANE_FRAMES_DIR={frames_dir}
+
+# =============================================================================
+# VIDEO PROCESSING SETTINGS
+# =============================================================================
+# Enable/disable border cropping (1=enabled, 0=disabled)
+ORIANE_ENABLE_CROP={crop_enabled}
+
+# Enable/disable frame deduplication (1=enabled, 0=disabled)
+ORIANE_ENABLE_DEDUP={dedup_enabled}
+
+# Minimum number of frames to extract per video
+ORIANE_MIN_FRAMES={min_frames}
+
+# Maximum number of worker threads for parallel processing
+ORIANE_MAX_WORKERS={max_workers}
+
+# Batch size for frame processing (affects GPU memory usage)
+ORIANE_BATCH_SIZE={batch_size}
+
+# Sleep time between batches (seconds) - helps with GPU memory recovery
+ORIANE_SLEEP_BETWEEN_BATCHES={sleep_between_batches}
+
+# =============================================================================
+# SCENE EXTRACTION SETTINGS
+# =============================================================================
+# Scene change detection threshold (0.0-1.0, lower = more sensitive)
+ORIANE_SCENE_THRESH={scene_thresh}
+
+# Minimum dimension for solid color detection
+ORIANE_SOLID_MIN_DIM={solid_min_dim}
+
+# Standard deviation threshold for solid color detection
+ORIANE_SOLID_STD_THRESH={solid_std_thresh}
+
+# Color tolerance for border detection
+ORIANE_TOLERANCE={tolerance}
+
+# =============================================================================
+# GPU/CPU SELECTION SETTINGS
+# =============================================================================
+# Force CPU for scene detection (0=auto, 1=force CPU)
+ORIANE_FORCE_CPU_SCENE_DETECTION={force_cpu_scene_detection}
+
+# Enable smart GPU selection based on file size (0=disabled, 1=enabled)
+ORIANE_ENABLE_SMART_GPU_SELECTION={enable_smart_gpu_selection}
+
+# GPU size threshold in MB (only use GPU for files larger than this)
+ORIANE_GPU_SIZE_THRESHOLD_MB={gpu_size_threshold_mb}
+
+# =============================================================================
+# CROP DETECTION SETTINGS
+# =============================================================================
+# Number of probe points for crop detection
+ORIANE_CROP_PROBES={crop_probes}
+
+# Number of seconds to analyze for crop detection
+ORIANE_CROP_CLIP_SECS={crop_clip_secs}
+
+# Safe margin around detected crop area (pixels)
+ORIANE_CROP_SAFE_MARGIN={crop_safe_margin}
+
+# Hardware acceleration for crop detection (e.g., 'cuda', 'opencl', or leave empty)
+ORIANE_CROP_HWACCEL={crop_hwaccel}
+
+# Crop detection parameters (limit:round:skip)
+ORIANE_CROP_DETECT_ARGS={crop_detect_args}
+
+# FFmpeg encoder for cropping
+ORIANE_CROP_ENCODER={crop_encoder}
+
+# FFmpeg preset for cropping
+ORIANE_CROP_PRESET={crop_preset}
+
+# FFmpeg tune for cropping
+ORIANE_CROP_TUNE={crop_tune}
+
+# FFmpeg CRF value for cropping (lower = higher quality)
+ORIANE_CROP_CQ={crop_cq}
+
+# =============================================================================
+# MODEL SETTINGS
+# =============================================================================
+# Model name for embeddings
+MODEL_NAME={model_name}
+
+# Device for model inference (cuda, cpu, mps)
+MODEL_DEVICE={model_device}
+
+# Model batch size for inference
+MODEL_BATCH_SIZE={model_batch_size}
+
+# =============================================================================
+# PROCESSING OUTPUT SETTINGS
+# =============================================================================
+# Enable embedding output (0=disabled, 1=enabled)
+ORIANE_OUTPUT_EMBEDDINGS={output_embeddings}
+
+# Enable metadata output (0=disabled, 1=enabled)
+ORIANE_OUTPUT_METADATA={output_metadata}
+
+# Cleanup temporary files after processing (0=disabled, 1=enabled)
+ORIANE_CLEANUP_TEMP_FILES={cleanup_temp_files}
+
+# =============================================================================
+# OPERATIONAL SETTINGS
+# =============================================================================
+# Enable test mode (uses mock processors for testing)
+TEST_MODE={test_mode}
+'''.format(
+            tmp_dir=default_config.tmp_dir,
+            frames_dir=default_config.frames_dir,
+            crop_enabled=int(default_config.crop_enabled),
+            dedup_enabled=int(default_config.dedup_enabled),
+            min_frames=default_config.min_frames,
+            max_workers=default_config.max_workers,
+            batch_size=default_config.batch_size,
+            sleep_between_batches=default_config.sleep_between_batches,
+            scene_thresh=default_config.scene_thresh,
+            solid_min_dim=default_config.solid_min_dim,
+            solid_std_thresh=default_config.solid_std_thresh,
+            tolerance=default_config.tolerance,
+            force_cpu_scene_detection=int(default_config.force_cpu_scene_detection),
+            enable_smart_gpu_selection=int(default_config.enable_smart_gpu_selection),
+            gpu_size_threshold_mb=default_config.gpu_size_threshold_mb,
+            crop_probes=default_config.crop_probes,
+            crop_clip_secs=default_config.crop_clip_secs,
+            crop_safe_margin=default_config.crop_safe_margin,
+            crop_hwaccel=default_config.crop_hwaccel or "",
+            crop_detect_args=default_config.crop_detect_args,
+            crop_encoder=default_config.crop_encoder,
+            crop_preset=default_config.crop_preset,
+            crop_tune=default_config.crop_tune,
+            crop_cq=default_config.crop_cq,
+            model_name=default_config.model_name,
+            model_device=default_config.model_device,
+            model_batch_size=default_config.model_batch_size,
+            output_embeddings=int(default_config.output_embeddings),
+            output_metadata=int(default_config.output_metadata),
+            cleanup_temp_files=int(default_config.cleanup_temp_files),
+            test_mode=int(default_config.test_mode)
+        )
+        
+        try:
+            with open(env_path, 'w') as f:
+                f.write(env_content)
+            print(f"✅ Created default configuration file: {env_path}")
+            print(f"📝 You can modify this file to customize SDK behavior")
+        except Exception as e:
+            print(f"⚠️  Warning: Could not create default .env file: {e}")
     
     def _update_from_env(self) -> None:
         """Update configuration from environment variables"""
