@@ -1,7 +1,6 @@
 #!/bin/bash
 
 # Script to install Flash Attention and xFormers optimizations
-# Author: Alex Colls
 
 set -e
 

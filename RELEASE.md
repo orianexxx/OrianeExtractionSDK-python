@@ -75,6 +75,3 @@ This release represents the culmination of extensive development and testing to 
 
 ---
 
-**Author:** Alex Colls  
-**Contact:** alex@oriane.xyz  
-**Repository:** https://github.com/yourusername/OrianeExtractionSDK-python

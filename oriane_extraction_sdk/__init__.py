@@ -8,7 +8,6 @@ This SDK provides comprehensive video processing capabilities including:
 - Embedding inference
 - Local processing focus (no external dependencies)
 
-Author: Alex Colls
 
 Usage:
     # Synchronous usage
@@ -36,7 +35,6 @@ from .exceptions import (
 )
 
 __version__ = "1.0.0"
-__author__ = "Alex Colls"
 
 __all__ = [
     "OrianeExtractionSDK",

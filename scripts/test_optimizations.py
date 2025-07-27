@@ -2,7 +2,6 @@
 
 """
 Test script to verify Jina CLIP model optimizations
-Author: Alex Colls
 """
 
 import sys
