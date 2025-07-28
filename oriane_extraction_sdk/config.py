@@ -11,6 +11,9 @@ from typing import Optional, Dict, Any
 from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
+# Ordered list of candidate .env files to load by precedence
+CANDIDATE_ENVS = (".env", ".env.gpu_optimized", ".env.sample", ".env.example")
+
 from .exceptions import ConfigurationError
 
 
@@ -62,6 +65,9 @@ class SDKConfig:
     model_device: str = "cuda"
     model_batch_size: int = 32
     
+    # Embedding settings
+    embedding_dim: int = 512  # Will be overridden by EMBEDDING_DIM env var if present
+    
     # Operational settings
     local_mode: bool = False
     skip_upload: bool = False
@@ -84,21 +90,26 @@ class SDKConfig:
             load_dotenv(env_file)
             env_file_loaded = True
         else:
-            # Try to load from common locations
-            env_paths = [".env", "/app/.env", "/app/pipeline/.env"]
-            for env_path in env_paths:
-                if os.path.exists(env_path):
-                    load_dotenv(env_path)
+            # Locate project root (parent directory of current file's directory)
+            project_root = Path(__file__).resolve().parents[1]
+            # Iterate over candidate env files, loading the first one that exists
+            for candidate in CANDIDATE_ENVS:
+                candidate_path = project_root / candidate
+                if candidate_path.exists():
+                    load_dotenv(candidate_path)
                     env_file_loaded = True
                     break
+
+            # After loading project-level env, load .env from current working directory (if present) to allow local overrides
+            cwd_env_path = Path.cwd() / ".env"
+            if cwd_env_path.exists():
+                load_dotenv(cwd_env_path, override=True)
+                # Do not mark env_file_loaded here; we use separate logic for auto-creation
         
-        # Create default .env file if none exists and create_default is True
-        if not env_file_loaded and create_default:
-            cls._create_default_env_file()
-            # Load the newly created .env file
-            if os.path.exists(".env"):
-                load_dotenv(".env")
-                env_file_loaded = True
+        # Ensure a local .env file exists for user convenience if requested
+        if create_default and not Path.cwd().joinpath(".env").exists():
+            cls._create_default_env_file(Path.cwd() / ".env")
+            load_dotenv(Path.cwd() / ".env", override=True)
         
         # Create config from environment variables
         config = cls()
@@ -109,7 +120,7 @@ class SDKConfig:
         return config
     
     @classmethod
-    def _create_default_env_file(cls, env_path: str = ".env") -> None:
+    def _create_default_env_file(cls, env_path: Path | str = ".env") -> None:
         """Create a default .env file with all configuration options"""
         
         # Create a default config instance to get default values
@@ -333,6 +344,9 @@ TEST_MODE={test_mode}
         
         # Operational settings
         self.test_mode = get_env("TEST_MODE", self.test_mode, lambda x: bool(int(x)))
+
+        # Embedding dimension setting
+        self.embedding_dim = get_env("EMBEDDING_DIM", self.embedding_dim, int)
     
     def validate(self) -> None:
         """Validate configuration settings"""
