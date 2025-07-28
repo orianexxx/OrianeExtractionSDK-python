@@ -9,8 +9,8 @@ import numpy as np
 from pathlib import Path
 from typing import List, Dict, Any
 
-from ..config import SDKConfig
-from ..utils import get_logger
+from ..oriane_extraction_sdk.config import SDKConfig
+from ..oriane_extraction_sdk.utils import get_logger
 
 logger = get_logger(__name__)
 
@@ -23,9 +23,9 @@ class MockEmbeddingProcessor:
         self.model = "mock_model"
         self.processor = "mock_processor"
         self.device = "mock_device"
-        self.embedding_dim = 512
-        
-        logger.info("🧪 [embed] Mock embedding processor initialized")
+        self.embedding_dim = config.embedding_dim
+
+        logger.info(f"🧪 [embed] Mock embedding processor initialized with dimension {self.embedding_dim}")
     
     def encode_frames(self, frame_paths: List[Path]) -> List[List[float]]:
         """Generate mock embeddings for frames"""
@@ -39,6 +39,8 @@ class MockEmbeddingProcessor:
             if frame_path.exists():
                 # Generate deterministic mock embedding based on filename
                 np.random.seed(hash(frame_path.name) % 2**32)
+                if self.config.embedding_dim == 1024:
+                    logger.warning("Using 1024-dimensional embeddings as required by model")
                 embedding = np.random.randn(self.embedding_dim).tolist()
                 embeddings.append(embedding)
         
@@ -54,6 +56,8 @@ class MockEmbeddingProcessor:
         for text in texts:
             # Generate deterministic mock embedding based on text hash
             np.random.seed(hash(text) % 2**32)
+            if self.config.embedding_dim == 1024:
+                logger.warning("Using 1024-dimensional embeddings as required by model")
             embedding = np.random.randn(self.embedding_dim).tolist()
             embeddings.append(embedding)
         

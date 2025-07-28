@@ -49,6 +49,9 @@ class EmbeddingProcessor:
                 self._load_jina_clip_model()
             else:
                 self._load_huggingface_model()
+
+            # Validate embedding dimension after model is loaded
+            self._validate_embedding_dimension()
                 
         except Exception as e:
             logger.error(f"❌ [embed] Failed to load model: {e}")
@@ -158,6 +161,33 @@ class EmbeddingProcessor:
             logger.error(f"❌ [embed] Failed to encode frames: {e}")
             raise EmbeddingError(f"Failed to encode frames: {e}")
     
+    def _validate_embedding_dimension(self) -> None:
+        """Ensure model output matches configured embedding dimension.
+        If the model outputs 1024-dimensional vectors but the configuration expects
+        a different size, raise a clear error so that the user can adjust their
+        configuration or choose a compatible model.
+        """
+        try:
+            actual_dim = self.get_embedding_dimension()
+            expected_dim = self.config.embedding_dim
+            if actual_dim != expected_dim:
+                # Allow automatic fallback when the model only supports 1024
+                if actual_dim == 1024:
+                    raise EmbeddingError(
+                        f"Loaded model produces 1024-dimensional embeddings but SDK is configured "
+                        f"for {expected_dim}. Either set EMBEDDING_DIM=1024 in your environment or "
+                        f"choose a model that outputs {expected_dim}-dimensional embeddings."
+                    )
+                else:
+                    raise EmbeddingError(
+                        f"Embedding dimension mismatch: model outputs {actual_dim} but configuration "
+                        f"expects {expected_dim}."
+                    )
+        except EmbeddingError:
+            raise
+        except Exception as e:
+            logger.warning(f"Failed to validate embedding dimension: {e}")
+
     def _encode_batch(self, images: List[Image.Image]) -> List[List[float]]:
         """Encode a batch of images"""
         try:
